@@ -4,4 +4,5 @@
     <string name="title_activity_main">Миний өдөр</string>
     <string name="package_name">io.github.zegiijagii11alt.miniiudur</string>
     <string name="custom_url_scheme">io.github.zegiijagii11alt.miniiudur</string>
+    <string name="widget_desc">Өнөөдрийн эм, ажил, тэмдэглэл</string>
 </resources>

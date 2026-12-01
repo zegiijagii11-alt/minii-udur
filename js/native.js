@@ -12,7 +12,21 @@
   const dt=(day,hm)=>{const [y,m,d]=day.split('-').map(Number);const [h,mi]=hm.split(':').map(Number);return new Date(y,m-1,d,h,mi).getTime()};
   async function granted(){try{return (await LN.checkPermissions()).display==='granted'}catch(e){return false}}
   function resync(){clearTimeout(timer);timer=setTimeout(run,800)}
-  async function run(){if(!ready)return;if(running){again=true;return}running=true;try{await schedule()}catch(e){console.warn('reminder sync',e)}running=false;if(again){again=false;resync()}}
+  async function run(){if(!ready)return;if(running){again=true;return}running=true;try{await schedule()}catch(e){console.warn('reminder sync',e)}try{await widgetPush()}catch(e){}running=false;if(again){again=false;resync()}}
+  // ---- Нүүр дэлгэцийн виджет: өнөөдөр (+ дараагийн 2 өдөр, шөнө дунд өнгөрөхөд апп нээгээгүй ч зөв харагдана) ----
+  const WG=plug('WidgetBridge');
+  function widgetDay(day){
+    const L=[],log=D.medLog[day]||{};let mt=0,mk=0,tt=0,tk=0;
+    medDoses(day).forEach(({m,x})=>{const ok=!!log[m.id+'@'+x];mt++;if(ok)mk++;L.push({k:x+'1',t:'💊 '+x+' '+m.name+(m.dose?' · '+m.dose:''),s:ok?1:0})});
+    D.items.filter(i=>occurs(i,day)).forEach(i=>{const ev=i.type==='event'||i.appt,done=isDone(i,day);
+      if(!ev){tt++;if(done)tk++}
+      L.push({k:(i.time||'99:99')+(ev?'0':'2'),t:(i.appt?(APPT[i.appt]||APPT.other).i:ev?'📅':'✅')+' '+(i.time?i.time+' ':'')+i.title,s:done?1:ev?-1:0})});
+    D.notes.filter(n=>n.updated&&ymd(new Date(n.updated))===day).forEach(n=>L.push({k:'zz',t:'📝 '+(n.title||String(n.body||'').slice(0,40)),s:-1}));
+    L.sort((a,b)=>a.k.localeCompare(b.k));
+    const head='Өнөөдөр · '+day.slice(5).replace('-','/')+(mt?' · 💊 '+mk+'/'+mt:'')+(tt?' · ✅ '+tk+'/'+tt:'');
+    return {head,items:L.map(({t,s})=>({t,s}))};
+  }
+  async function widgetPush(){const days={},t=today();[0,1,2].forEach(k=>{const d=addDays(t,k);days[d]=widgetDay(d)});await WG.update({json:JSON.stringify({days})})}
   // Бүх сануулгын жагсаалтыг одоогийн мэдээллээс бүтээнэ
   function build(){
     const nowMs=Date.now()+5000,t=today(),L=[];const add=(at,title,body,extra,med)=>{if(at>nowMs)L.push({at,title,body,extra,med})};
@@ -70,7 +84,7 @@
       if(ev.actionId==='taken'&&ex.key){D.medLog[ex.date]=D.medLog[ex.date]||{};D.medLog[ex.date][ex.key]=true;save();render();await clearTaken('med-'+ex.date+ex.key);toast('✓ Эм уусан гэж тэмдэглэлээ')}
       else if(ev.actionId==='snooze'&&ex.key){const snz=lsGet('mu.medSnooze')||{},td=today();Object.keys(snz).forEach(k=>{if(k.slice(0,10)<addDays(td,-1))delete snz[k]});
         snz[ex.date+ex.key]=Date.now()+SNOOZE_MIN*60000;lsSet('mu.medSnooze',snz);await clearTaken('med-'+ex.date+ex.key);toast(SNOOZE_MIN+' минутын дараа дахин сануулна');try{App.minimizeApp()}catch(e){}}
-      else if(ex.key){UI.life='health';setView('life')}
+      else if(ex.key){setView('today');setTimeout(medsSheet,250)} // шууд чагтлах жагсаалт
       else if(ex.go==='journal')goJournal();
       else if(ex.go==='today')setView('today');
     }catch(e){console.warn(e)}

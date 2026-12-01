@@ -7,13 +7,14 @@ function vToday(){
   const undated=D.items.filter(i=>!i.date&&!i.done);
   const tomorrow=D.items.filter(i=>occurs(i,addDays(t,1))).sort(byTime);
   let out=`<button class="quickbar" onclick="openQuick()"><b>＋</b> Юу хийх вэ? “маргааш 10-д уулзалт”, “хоол 12000”…</button>`;
+  out+=todaySummary(t);
 
   const allTasks=[...overdue,...tasks];
   if(!timed.length&&!allTasks.length){
     out+=`<div class="card"><h2>Өнөөдөр</h2><div class="empty">Төлөвлөсөн зүйл алга — чөлөөтэй өдөр.</div>${undated.length?`<details><summary>Хугацаагүй ажил (${undated.length})</summary>${undated.map(i=>itemRow(i,t)).join('')}</details>`:''}</div>`;
   } else {
     if(timed.length)out+=`<div class="card"><h2>Хуваарь<span class="sp"></span><button class="lnk" onclick="itemForm(null,{type:'event',date:today()})">+ нэмэх</button></h2>${timed.map(i=>itemRow(i,t)).join('')}</div>`;
-    out+=`<div class="card"><h2>Хийх ажил<span class="sp"></span><button class="lnk" onclick="itemForm(null,{date:today()})">+ нэмэх</button></h2>`;
+    out+=`<div class="card" id="todayTasks"><h2>Хийх ажил<span class="sp"></span><button class="lnk" onclick="itemForm(null,{date:today()})">+ нэмэх</button></h2>`;
     out+=allTasks.length?allTasks.map(i=>itemRow(i,occurs(i,t)?t:i.date,{showDate:i.date!==t})).join(''):`<div class="empty">Өнөөдөрт ажил алга.</div>`;
     if(undated.length)out+=`<details><summary>Хугацаагүй ажил (${undated.length})</summary>${undated.map(i=>itemRow(i,t)).join('')}</details>`;
     out+=`</div>`;
@@ -390,3 +391,17 @@ function toggleShop(id){const x=D.shopping.find(s=>s.id===id);if(x){x.done=!x.do
 const choreDays=c=>c.last?diffDays(today(),addDays(c.last,c.every)):0;
 const choreLabel=c=>{const d=choreDays(c);return !c.last?'хараахан хийгээгүй':d<0?`<span class="tag bad">${-d} хоног хэтэрсэн</span>`:d===0?'<span class="tag warn">өнөөдөр</span>':`${d} хоногийн дараа`};
 function doChore(id){const c=D.chores.find(x=>x.id===id);if(c){c.last=today();save();render();toast('👍 Тэмдэглэлээ')}}
+
+// Өнөөдрийн хураангуй: эм, ажил, уулзалт, ус — дарахад холбогдох хэсэг нээгдэнэ
+function todaySummary(t){
+  const md=medToday();
+  const tk=D.items.filter(i=>i.type!=='event'&&!i.appt&&occurs(i,t)),tkDone=tk.filter(i=>isDone(i,t)).length;
+  const ev=D.items.filter(i=>(i.type==='event'||i.appt)&&occurs(i,t)&&!isDone(i,t)).length;
+  const w=D.water[t]||0,g=D.settings.waterGoal||8;
+  const cell=(lab,val,ok,fn)=>`<button class="stat" style="border:0;text-align:left;cursor:pointer" onclick="${fn}"><small>${lab}</small><b style="color:${ok===null?'inherit':ok?'var(--ok)':'var(--bad)'}">${val}</b></button>`;
+  return `<div class="card"><h2>Өнөөдрийн хураангуй</h2><div class="stats" style="grid-template-columns:repeat(4,1fr)">
+    ${cell('💊 Эм',md.tot?md.tk+'/'+md.tot:'—',md.tot?md.tk===md.tot:null,'medsSheet()')}
+    ${cell('✅ Ажил',tk.length?tkDone+'/'+tk.length:'—',tk.length?tkDone===tk.length:null,"var e=document.getElementById('todayTasks');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})")}
+    ${cell('📅 Уулзалт',ev||'—',null,"setView('plan')")}
+    ${cell('💧 Ус',w+'/'+g,w>=g,'addWater()')}</div></div>`;
+}

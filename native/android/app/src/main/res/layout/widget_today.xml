@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/wRoot" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="10dp" android:background="@drawable/widget_bg">
+    <TextView android:id="@+id/wHead" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="Өнөөдөр" android:textStyle="bold" android:textSize="14sp" android:textColor="#2F5247"
+        android:paddingBottom="6dp" android:maxLines="2" />
+    <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent">
+        <ListView android:id="@+id/wList" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:divider="#22000000" android:dividerHeight="1dp" />
+        <TextView android:id="@+id/wEmpty" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:gravity="center" android:text="Өнөөдөр төлөвлөсөн зүйл алга" android:textColor="#7A776E" android:textSize="13sp" />
+    </FrameLayout>
+</LinearLayout>
