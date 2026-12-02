@@ -421,3 +421,64 @@ function stepsCard(){
     <div style="height:6px;border-radius:3px;background:var(--line);margin:8px 0;overflow:hidden"><div style="height:100%;width:${Math.min(100,Math.round(100*n/g))}%;background:var(--ok)"></div></div>
     <div style="display:flex;gap:2px;margin-top:6px">${bars}</div>${note?`<div class="small" style="margin-top:6px">${note}</div>`:''}</div>`;
 }
+
+/* ---------- 🗓 Түүх ба төлөвлөгөө: өнгөрсөнд хийсэн, ирээдүйд хийх — 7 хоног / сар, хураангуй / дэлгэрэнгүй ---------- */
+// Тухайн өдөр: хийсэн (done), хийгээгүй/төлөвлөсөн (todo), уулзалт (ev), эм %, алхам
+function histDay(d){
+  const t=today(),done=[],todo=[],ev=[];
+  D.items.forEach(i=>{
+    const isEv=i.type==='event'||i.appt;
+    if(i.repeat){if(!occurs(i,d))return;const ok=(i.doneDates||[]).includes(d);(isEv?ev:ok?done:todo).push({i,ok});return}
+    if(isEv){if(i.date===d)ev.push({i,ok:!!i.done});return}
+    if(i.done&&(i.doneAt||i.date)===d)done.push({i,ok:true});
+    else if(!i.done&&i.date===d)todo.push({i,ok:false});
+  });
+  const log=D.medLog[d]||{};let ms=0,mk=0;if(d<=t)medDoses(d).forEach(({m,x})=>{ms++;if(log[m.id+'@'+x])mk++});
+  const byT=(a,b)=>(a.i.time||'99').localeCompare(b.i.time||'99');
+  return {done:done.sort(byT),todo:todo.sort(byT),ev:ev.sort(byT),med:ms?Math.round(100*mk/ms):null,steps:(D.steps||{})[d]||0,past:d<t,today:d===t};
+}
+const WDS=['Ня','Да','Мя','Лх','Пү','Ба','Бя'];
+function histChips(h,small){
+  const c=[];if(h.done.length)c.push(`<span style="color:var(--ok)">✅ ${h.done.length}</span>`);
+  if(h.todo.length)c.push(`<span style="color:${h.past?'var(--bad)':'var(--muted)'}">${h.past?'✗':'○'} ${h.todo.length}</span>`);
+  if(h.ev.length)c.push(`<span>📅 ${h.ev.length}</span>`);
+  if(!small&&h.med!=null)c.push(`<span>💊 ${h.med}%</span>`);
+  if(!small&&h.steps)c.push(`<span>👣 ${h.steps.toLocaleString('en-US')}</span>`);
+  return c.join(small?'<br>':' · ');
+}
+function histLine(x,h){const i=x.i,ev=i.type==='event'||i.appt;
+  const col=x.ok?'var(--ok)':ev?'var(--text)':h.past?'var(--bad)':'var(--text)',mark=x.ok?'✓':ev?'📅':h.past?'✗':'○';
+  return `<div class="row" style="cursor:pointer;padding:6px 0" onclick="closeSheet();itemForm('${i.id}')"><span style="width:18px;color:${col}">${mark}</span>${i.time?`<span class="tm">${i.time}</span>`:''}<div class="main"><div class="ttl" style="color:${col}">${i.star?'⭐ ':''}${esc(i.title)}</div></div></div>`}
+function histDetail(h){const L=[...h.ev,...h.done,...h.todo];return L.length?L.map(x=>histLine(x,h)).join(''):'<div class="small" style="padding:4px 0">—</div>'}
+function vHist(){
+  const t=today(),mode=UI.histMode||'week',det=!!UI.histDet;
+  const seg=(l,on,fn)=>`<button class="btn sm ${on?'primary':'ghost'}" onclick="${fn}">${l}</button>`;
+  let out=`<div class="card" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+    ${seg('7 хоног',mode==='week',"UI.histMode='week';render()")}${seg('Сар',mode==='month',"UI.histMode='month';render()")}<span class="sp"></span>
+    ${seg('Хураангуй',!det,"UI.histDet=false;render()")}${seg('Дэлгэрэнгүй',det,"UI.histDet=true;render()")}</div>`;
+  if(mode==='week'){
+    const ws=UI.histWeek||weekStart(t),days=[...Array(7)].map((_,k)=>addDays(ws,k));
+    const H=days.map(histDay),dn=H.reduce((a,h)=>a+h.done.length,0),pl=H.filter(h=>!h.past).reduce((a,h)=>a+h.todo.length,0),ms=H.filter(h=>h.past).reduce((a,h)=>a+h.todo.length,0);
+    out+=`<div class="card"><h2><button class="lnk" onclick="UI.histWeek=addDays('${ws}',-7);render()">‹</button>&nbsp;${days[0].slice(5).replace('-','/')} – ${days[6].slice(5).replace('-','/')}&nbsp;<button class="lnk" onclick="UI.histWeek=addDays('${ws}',7);render()">›</button><span class="sp"></span>${ws!==weekStart(t)?`<button class="lnk" onclick="UI.histWeek=null;render()">Энэ долоо хоног</button>`:''}</h2>
+      <div class="small">✅ ${dn} хийсэн · ○ ${pl} төлөвлөсөн${ms?` · <span style="color:var(--bad)">✗ ${ms} амжаагүй</span>`:''}</div></div>`;
+    out+=days.map((d,k)=>{const h=H[k];return `<div class="card" style="${h.today?'border:2px solid var(--pri)':''}">
+      <h2 style="cursor:pointer" onclick="histSheet('${d}')">${WDS[parseD(d).getDay()]} ${d.slice(5).replace('-','/')}${h.today?' <span class="tag">Өнөөдөр</span>':''}<span class="sp"></span><span class="small" style="font-weight:400">${histChips(h)}</span></h2>
+      ${det?histDetail(h):''}</div>`}).join('');
+  }else{
+    const mo=UI.histMonth||ym(t),[y,m]=mo.split('-').map(Number),first=mo+'-01',lead=(parseD(first).getDay()+6)%7,nd=new Date(y,m,0).getDate();
+    const prev=ym(addDays(first,-1)),next=ym(addDays(first,nd));
+    const cells=[...Array(lead)].map(()=>'<div></div>');
+    for(let k=1;k<=nd;k++){const d=mo+'-'+pad(k),h=histDay(d);
+      const tt=det?[...h.ev,...h.done,...h.todo].slice(0,2).map(x=>`<div style="font-size:.62rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:${x.ok?'var(--ok)':h.past&&!(x.i.type==='event'||x.i.appt)?'var(--bad)':'var(--text)'}">${esc(x.i.title)}</div>`).join(''):`<div style="font-size:.66rem;line-height:1.25">${histChips(h,true)}</div>`;
+      cells.push(`<button onclick="histSheet('${d}')" style="min-height:${det?62:54}px;border:1px solid ${h.today?'var(--pri)':'var(--line)'};${h.today?'border-width:2px;':''}background:var(--card);border-radius:10px;padding:3px;text-align:left;cursor:pointer;color:var(--text);overflow:hidden"><b style="font-size:.78rem">${k}</b>${tt}</button>`)}
+    out+=`<div class="card"><h2><button class="lnk" onclick="UI.histMonth='${prev}';render()">‹</button>&nbsp;${y} оны ${m} сар&nbsp;<button class="lnk" onclick="UI.histMonth='${next}';render()">›</button><span class="sp"></span>${mo!==ym(t)?`<button class="lnk" onclick="UI.histMonth=null;render()">Энэ сар</button>`:''}</h2>
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center;font-size:.72rem;color:var(--muted);margin-bottom:3px">${['Да','Мя','Лх','Пү','Ба','Бя','Ня'].map(x=>`<div>${x}</div>`).join('')}</div>
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px">${cells.join('')}</div>
+      <div class="small" style="margin-top:8px">✅ хийсэн · ○ төлөвлөсөн · <span style="color:var(--bad)">✗</span> амжаагүй · 📅 уулзалт — өдөр дээр дарж дэлгэрэнгүй</div></div>`;
+  }
+  return out;
+}
+// Нэг өдрийн дэлгэрэнгүй
+function histSheet(d){const h=histDay(d);
+  openSheet(`<h3>${longDate(d)}</h3><div class="small" style="margin-bottom:6px">${histChips(h)||'Бүртгэл алга'}</div>${histDetail(h)}
+    <div class="row-btns"><button class="btn sm ghost" onclick="closeSheet();itemForm(null,{date:'${d}'})">+ Ажил нэмэх</button><span class="sp"></span><button class="btn primary" onclick="closeSheet()">Хаах</button></div>`)}

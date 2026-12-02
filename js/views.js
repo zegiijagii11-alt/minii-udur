@@ -1,6 +1,6 @@
 /* ===================== Харагдац ===================== */
 let VIEW='home';
-const VIEW_TITLES={home:'Миний өдөр',today:'Өнөөдөр',plan:'Төлөвлөгөө',notes:'Тэмдэглэл',money:'Санхүү',life:'Эрүүл & Ахуй'};
+const VIEW_TITLES={hist:'Түүх ба төлөвлөгөө',home:'Миний өдөр',today:'Өнөөдөр',plan:'Төлөвлөгөө',notes:'Тэмдэглэл',money:'Санхүү',life:'Эрүүл & Ахуй'};
 const UI={planDay:null,planWeek:null,planCat:'all',noteQ:'',noteTag:'',month:null,life:'health'};
 function setView(v){VIEW=v;UI.back=null;UI.sec=null;try{localStorage.setItem(KEY+'.view',v)}catch(e){}render();window.scrollTo(0,0)}
 function render(){
@@ -8,7 +8,7 @@ function render(){
   const th=D.settings.theme;if(th==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=th;
   applyAccent();
   if(VIEW==='grp'&&!groups()[UI.grp])VIEW='home';
-  $('#title').textContent=UI.back?UI.subTitle:VIEW==='grp'?groups()[UI.grp].l:VIEW==='ot'?'Илүү цаг':VIEW==='report'?'Тайлан':VIEW==='roster'?'Ээлжийн хуваарь':VIEW==='rt'?'RT exam CT':VIEW==='life'?({health:'Эрүүл мэнд',habits:'Зуршил',home:'Ахуй'})[UI.life]:VIEW_TITLES[VIEW];
+  $('#title').textContent=UI.back?UI.subTitle:VIEW==='hist'?'Түүх ба төлөвлөгөө':VIEW==='grp'?groups()[UI.grp].l:VIEW==='ot'?'Илүү цаг':VIEW==='report'?'Тайлан':VIEW==='roster'?'Ээлжийн хуваарь':VIEW==='rt'?'RT exam CT':VIEW==='life'?({health:'Эрүүл мэнд',habits:'Зуршил',home:'Ахуй'})[UI.life]:VIEW_TITLES[VIEW];
   const inGrp=VIEW==='grp'||!!UI.back;
   $('#navBtn').innerHTML=`<svg viewBox="0 0 24 24">${inGrp?TILE_ICONS.back:'<path d="M4 7h16M4 12h16M4 17h16"/>'}</svg>`;
   $('#navBtn').setAttribute('aria-label',inGrp?'Буцах':'Цэс');
@@ -17,7 +17,7 @@ function render(){
   const navOn=VIEW==='grp'||UI.back?'home':VIEW;
   $('.fab').classList.toggle('hidden',(VIEW==='money'&&!UI.sec)||VIEW==='roster'||VIEW==='rt'); // санхүүд өөрийн −/+ товч бий
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===navOn));
-  $('#view').innerHTML=({home:vHome,grp:vGroup,ot:vOT,report:vReport,roster:vRoster,rt:vRt,today:vToday,plan:vPlan,notes:vNotes,money:vMoney,life:vLife})[VIEW]();
+  $('#view').innerHTML=({hist:vHist,home:vHome,grp:vGroup,ot:vOT,report:vReport,roster:vRoster,rt:vRt,today:vToday,plan:vPlan,notes:vNotes,money:vMoney,life:vLife})[VIEW]();
   hydrateImgs($('#view'));if(VIEW==='roster')rosterAfter();if(VIEW==='rt')rtAfter();
   if(VIEW==='notes'){const q=$('#noteQ');if(q&&UI._focusQ){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
 }
@@ -91,6 +91,7 @@ function groups(){
   return {
     ajil:{l:'Ажил',ic:'ajil',subs:[
       {k:'today',l:'Ажлын төлөвлөгөө',n:pend('ajil'),go:()=>goPlan('ajil')},
+      {k:'today',l:'Түүх ба төлөвлөгөө',act:()=>setView('hist')},
       // Ажлын хүснэгтүүд: зөвхөн холболттой (хуваарийн холбоос+түлхүүр оруулсан) хүнд харагдана
       ...(rosterOn()?[{k:'scan',l:'RT exam CT',go:()=>openRt()},{k:'link',l:'Ээлжийн хуваарь',go:()=>openRoster()}]:[]),
       {k:'scan',l:'Тайлан',n:reportMissing(),go:()=>{UI.repDay=null;setView('report')}},
@@ -129,7 +130,7 @@ function vHome(){
   const G=orderedGroups();const E=UI.tileEdit;
   return `<div class="homehead"><div class="hello">${greet}${D.settings.name?', '+esc(D.settings.name):''}</div><div class="sub">${longDate(today())}</div></div>
     ${E?`<div class="edit-bar"><span style="flex:1">${UI.tilePick?'Одоо солих хавтангаа дарна уу':'Байрыг нь солих хавтан дээр дарна уу'}</span><button class="lnk" onclick="tileReset()">Анхны байдал</button><button class="btn primary sm" onclick="tileEdit(false)">Болсон</button></div>`:''}
-    <div class="tiles mini${E?' edit':''}">${G.map(([k,g],idx,arr)=>`<button class="tile${UI.tilePick===k?' pick':''}" onclick="tileTap('${k}')"><svg viewBox="0 0 24 24">${TILE_ICONS[g.ic]}</svg>${badge(sumN(g))}<span>${g.l}</span></button>`).join('')}</div>`+homeTodo()+reportMini()+(E?'':`<div style="text-align:center;margin:4px 0 10px"><button class="lnk" onclick="tileEdit(true)">⇅ Цэсний дараалал засах</button></div>`);
+    ${E?'':`<div style="display:flex;justify-content:flex-end;margin:-6px 2px 6px"><button class="lnk" style="font-size:.82rem" onclick="tileEdit(true)">⇅ Цэсний дараалал засах</button></div>`}<div class="tiles mini${E?' edit':''}">${G.map(([k,g],idx,arr)=>`<button class="tile${UI.tilePick===k?' pick':''}" onclick="tileTap('${k}')"><svg viewBox="0 0 24 24">${TILE_ICONS[g.ic]}</svg>${badge(sumN(g))}<span>${g.l}</span></button>`).join('')}</div>`+homeTodo()+reportMini();
 }
 // Оройн сануулга дээр дарахад: Өнөөдөр хуудас → тэмдэглэлийн талбар (нүүрэнд харуулахгүй)
 function goJournal(){if(!$('#sheet').classList.contains('hidden'))closeSheet();if(VIEW!=='today')setView('today');else render();
@@ -297,7 +298,7 @@ function openMenu(){
       ${row('today','Өнөөдөр',"setView('today')")}
       ${Object.entries(groups()).map(([k,g])=>row(g.ic,g.l,`openGroup('${k}')`,sumN(g))).join('')}
       <div class="dr-sec">Бусад</div>
-      ${row('search','Хайх','openSearch()')}${row('today','📊 Долоо хоногийн дүн','weekSheet()')}${rosterOn()?row('scan','RT exam CT','openRt()')+row('link','Ээлжийн хуваарь','openRoster()'):''}${row('clock','Илүү цаг',"UI.otMonth=null;setView('ot')")}${row('backup','Нөөц хуулбар авах','exportBackup()')}${row('settings','Тохиргоо','openSettings()')}${fbUser?row('logout','Гарах','logout()'):''}
+      ${row('search','Хайх','openSearch()')}${row('today','🗓 Түүх ба төлөвлөгөө',"setView('hist')")}${row('today','📊 Долоо хоногийн дүн','weekSheet()')}${rosterOn()?row('scan','RT exam CT','openRt()')+row('link','Ээлжийн хуваарь','openRoster()'):''}${row('clock','Илүү цаг',"UI.otMonth=null;setView('ot')")}${row('backup','Нөөц хуулбар авах','exportBackup()')}${row('settings','Тохиргоо','openSettings()')}${fbUser?row('logout','Гарах','logout()'):''}
     </div>`;
   $('#drawer').classList.remove('hidden');
 }
