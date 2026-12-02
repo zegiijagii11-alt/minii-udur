@@ -17,18 +17,17 @@
   const WG=plug('WidgetBridge');
   function widgetDay(day){
     const L=[],log=D.medLog[day]||{};let mt=0,mk=0,tt=0,tk=0,ev=0;
-    medDoses(day).forEach(({m,x})=>{const ok=!!log[m.id+'@'+x];mt++;if(ok)mk++;L.push({k:x+'1',tm:x,t:'💊 '+m.name+(m.dose?' · '+m.dose:''),s:ok?1:0})});
+    medDoses(day).forEach(({m,x})=>{const ok=!!log[m.id+'@'+x];mt++;if(ok)mk++;L.push({o:x+'1',tm:x,t:m.name+(m.dose?' · '+m.dose:''),s:ok?1:0,k:'m'})});
     D.items.filter(i=>occurs(i,day)).forEach(i=>{const isEv=i.type==='event'||i.appt,done=isDone(i,day);
       if(isEv){if(!done)ev++}else{tt++;if(done)tk++}
-      L.push({k:(i.star&&!done?'!':'')+(i.time||'99:99')+(isEv?'0':'2'),tm:i.time||'',t:(i.appt?(APPT[i.appt]||APPT.other).i:isEv?'📅':'✅')+' '+(i.star?'⭐ ':'')+i.title,s:done?1:isEv?-1:0})});
-    D.notes.filter(n=>n.updated&&ymd(new Date(n.updated))===day).forEach(n=>L.push({k:'zz',tm:'',t:'📝 '+(n.title||String(n.body||'').slice(0,40)),s:-1}));
-    L.sort((a,b)=>a.k.localeCompare(b.k));
-    const wd=['Ня','Да','Мя','Лх','Пү','Ба','Бя'][parseD(day).getDay()];
+      L.push({o:(i.star&&!done&&!i.time?'!':'')+(i.time||'99:99')+(isEv?'0':'2'),tm:i.time||'',t:(i.appt?(APPT[i.appt]||APPT.other).l+': ':'')+i.title,s:done?1:isEv?-1:0,k:isEv?'e':'t',star:i.star?1:0})});
+    D.notes.filter(n=>n.updated&&ymd(new Date(n.updated))===day).forEach(n=>L.push({o:'zz',tm:'',t:n.title||String(n.body||'').slice(0,40),s:-1,k:'n'}));
+    L.sort((a,b)=>a.o.localeCompare(b.o));
+    const WDF=['Ням','Даваа','Мягмар','Лхагва','Пүрэв','Баасан','Бямба'],wd=['Ня','Да','Мя','Лх','Пү','Ба','Бя'][parseD(day).getDay()];
     const sum=[mt?'💊 '+mk+'/'+mt:'',tt?'✅ '+tk+'/'+tt:'',ev?'📅 '+ev:''].filter(Boolean).join('    ')||'Төлөвлөсөн зүйл алга';
     const tot=mt+tt,pct=tot?Math.round(100*(mk+tk)/tot):-1;
-    return {title:'Өнөөдөр · '+day.slice(5).replace('-','/')+' '+wd,sum,pct,
-      head:'Өнөөдөр · '+day.slice(5).replace('-','/')+(mt?' · 💊 '+mk+'/'+mt:'')+(tt?' · ✅ '+tk+'/'+tt:''), // хуучин APK-д
-      items:L.map(({tm,t,s})=>({tm,t,s}))};
+    return {day:WDF[parseD(day).getDay()],date:day.slice(5).replace('-','/'),med:mt?mk+'/'+mt:'',task:tt?tk+'/'+tt:'',pct,sum,
+      title:'Өнөөдөр · '+day.slice(5).replace('-','/')+' '+wd,items:L.map(({tm,t,s,k,star})=>({tm,t,s,k,star}))};
   }
   // ---- Алхам: утасны алхам тоологч (Android талд 30 мин тутам тоолно) ----
   async function stepsSync(){

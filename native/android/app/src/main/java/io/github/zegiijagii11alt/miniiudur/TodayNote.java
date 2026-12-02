@@ -66,9 +66,10 @@ public class TodayNote extends BroadcastReceiver {
                 JSONObject o = a.optJSONObject(k);
                 if (o == null) continue;
                 int s = o.optInt("s", -1);
-                String tm = o.optString("tm", ""), t = o.optString("t", "");
+                String tm = o.optString("tm", ""), kind = o.optString("k", "t");
+                String t = ("m".equals(kind) ? "💊 " : "e".equals(kind) ? "📅 " : "✅ ") + (o.optInt("star", 0) == 1 ? "★ " : "") + o.optString("t", "");
                 if (s == 1) continue;                       // хийсэн
-                if (s == -1 && t.startsWith("📝")) continue;  // тэмдэглэлийг энд харуулахгүй
+                if ("n".equals(kind)) continue;             // тэмдэглэлийг энд харуулахгүй
                 boolean past = !tm.isEmpty() && tm.compareTo(now) < 0;
                 if (s == -1 && past) continue;              // өнгөрсөн уулзалт
                 String line = (tm.isEmpty() ? "" : tm + "  ") + t;

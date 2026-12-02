@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Виджетийн өнгө (өдрийн горим). Харанхуй горим: values-night/widget_colors.xml -->
+<resources>
+    <color name="w_bg">#FBFAF7</color>
+    <color name="w_ink">#2B2B28</color>
+    <color name="w_mute">#8C887E</color>
+    <color name="w_line">#ECE8DF</color>
+    <color name="w_chip">#F1EEE7</color>
+    <color name="w_hd1">#5B8C7B</color>
+    <color name="w_hd2">#3F6E5F</color>
+    <color name="w_late">#B5463C</color>
+    <color name="w_late_bg">#F6DEDA</color>
+    <color name="w_past">#A9A69D</color>
+</resources>

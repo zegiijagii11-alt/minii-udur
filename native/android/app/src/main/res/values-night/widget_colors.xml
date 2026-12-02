@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Виджетийн өнгө (харанхуй горим) -->
+<resources>
+    <color name="w_bg">#1F2422</color>
+    <color name="w_ink">#ECEBE6</color>
+    <color name="w_mute">#9AA39E</color>
+    <color name="w_line">#2E3532</color>
+    <color name="w_chip">#2A302D</color>
+    <color name="w_hd1">#3F6E5F</color>
+    <color name="w_hd2">#2C5045</color>
+    <color name="w_late">#F0A39A</color>
+    <color name="w_late_bg">#4A2B28</color>
+    <color name="w_past">#6F7772</color>
+</resources>

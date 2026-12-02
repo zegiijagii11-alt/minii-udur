@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/wSec" android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:paddingTop="9dp" android:paddingBottom="3dp" android:paddingLeft="2dp"
+    android:textSize="11sp" android:textStyle="bold" android:letterSpacing="0.06" android:textAllCaps="true"
+    android:textColor="@color/w_mute" />

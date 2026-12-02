@@ -15,15 +15,15 @@ import java.util.Date;
 import java.util.Locale;
 
 /**
- * Нүүр дэлгэцийн виджет: өнөөдрийн хураангуй (эм, ажил, уулзалт, гүйцэтгэлийн шугам)
- * + үлдсэн зүйлсийн жагсаалт (хийсэн нь алга болно, цаг нь өнгөрсөн нь улаан).
+ * Нүүр дэлгэцийн виджет: толгойд өдөр/огноо/хувь, Эм · Ажил · Алхам хайрцаг, гүйцэтгэлийн шугам;
+ * доор нь үлдсэн зүйлс хэсэг хэсгээр (Цагтай → Хийх ажил → Тэмдэглэл). Өдөр/харанхуй горимд өөрөө тохирно.
  */
 public class TodayWidget extends AppWidgetProvider {
     static final String PREFS = "miniiudur_widget";
 
     static String todayKey() { return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date()); }
 
-    /** Өнөөдрийн өгөгдөл: {"days":{"2026-12-02":{"title","sum","pct","items":[{"tm","t","s"}]}}} */
+    /** Өнөөдрийн өгөгдөл: {"days":{"2026-12-02":{"day","date","med","task","pct","sum","items":[{"tm","t","s","k","star"}]}}} */
     static JSONObject todayData(Context c) {
         try {
             JSONObject all = new JSONObject(c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("data", "{}"));
@@ -43,20 +43,24 @@ public class TodayWidget extends AppWidgetProvider {
     static void draw(Context c, AppWidgetManager m, int id) {
         RemoteViews rv = new RemoteViews(c.getPackageName(), R.layout.widget_today);
         JSONObject d = todayData(c);
+        String steps = StepCounter.on(c) ? StepCounter.fmt(StepCounter.today(c)) : "—";
         if (d != null) {
             int pct = d.optInt("pct", -1);
-            rv.setTextViewText(R.id.wTitle, d.optString("title", "Өнөөдөр"));
-            String sum = d.optString("sum", "");
-            if (StepCounter.on(c)) sum += "    👣 " + StepCounter.fmt(StepCounter.today(c));
-            rv.setTextViewText(R.id.wSum, sum);
-            rv.setTextViewText(R.id.wPct, pct >= 0 ? pct + "%" : "");
+            rv.setTextViewText(R.id.wDay, d.optString("day", "Өнөөдөр"));
+            rv.setTextViewText(R.id.wDate, d.optString("date", ""));
+            rv.setTextViewText(R.id.wPct, pct >= 0 ? pct + "%" : "—");
+            rv.setTextViewText(R.id.wMedV, nz(d.optString("med", "")));
+            rv.setTextViewText(R.id.wTaskV, nz(d.optString("task", "")));
             rv.setProgressBar(R.id.wProg, 100, Math.max(pct, 0), false);
         } else {
-            rv.setTextViewText(R.id.wTitle, "Өнөөдөр");
-            rv.setTextViewText(R.id.wSum, "Аппыг нээж шинэчилнэ үү");
-            rv.setTextViewText(R.id.wPct, "");
+            rv.setTextViewText(R.id.wDay, "Өнөөдөр");
+            rv.setTextViewText(R.id.wDate, "аппыг нээнэ үү");
+            rv.setTextViewText(R.id.wPct, "—");
+            rv.setTextViewText(R.id.wMedV, "—");
+            rv.setTextViewText(R.id.wTaskV, "—");
             rv.setProgressBar(R.id.wProg, 100, 0, false);
         }
+        rv.setTextViewText(R.id.wStepV, steps);
         Intent svc = new Intent(c, TodayWidgetService.class);
         svc.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id);
         svc.setData(Uri.parse("miniiudur://widget/" + id));
@@ -73,6 +77,8 @@ public class TodayWidget extends AppWidgetProvider {
         }
         m.updateAppWidget(id, rv);
     }
+
+    static String nz(String s) { return s == null || s.isEmpty() ? "—" : s; }
 
     @Override
     public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
