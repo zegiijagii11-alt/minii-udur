@@ -7,7 +7,7 @@
   document.documentElement.classList.add('is-native');
   const plug=n=>C.registerPlugin?C.registerPlugin(n):C.Plugins[n];
   const LN=plug('LocalNotifications'),Share=plug('Share'),FS=plug('Filesystem'),App=plug('App'),FA=plug('FirebaseAuthentication');
-  const CH='reminders',MED='MED_ACTIONS',DAYS=14,MAX=420,SNOOZE_BASE=900000,SNOOZE_MIN=15;
+  const CH='reminders',MED='MED_ACTIONS',UND='UNDONE_ACTIONS',DAYS=14,MAX=420,SNOOZE_BASE=900000,SNOOZE_MIN=15;
   let ready=false,timer=null,running=false,again=false;
   const dt=(day,hm)=>{const [y,m,d]=day.split('-').map(Number);const [h,mi]=hm.split(':').map(Number);return new Date(y,m-1,d,h,mi).getTime()};
   async function granted(){try{return (await LN.checkPermissions()).display==='granted'}catch(e){return false}}
@@ -20,7 +20,7 @@
     medDoses(day).forEach(({m,x})=>{const ok=!!log[m.id+'@'+x];mt++;if(ok)mk++;L.push({k:x+'1',tm:x,t:'💊 '+m.name+(m.dose?' · '+m.dose:''),s:ok?1:0})});
     D.items.filter(i=>occurs(i,day)).forEach(i=>{const isEv=i.type==='event'||i.appt,done=isDone(i,day);
       if(isEv){if(!done)ev++}else{tt++;if(done)tk++}
-      L.push({k:(i.time||'99:99')+(isEv?'0':'2'),tm:i.time||'',t:(i.appt?(APPT[i.appt]||APPT.other).i:isEv?'📅':'✅')+' '+i.title,s:done?1:isEv?-1:0})});
+      L.push({k:(i.star&&!done?'!':'')+(i.time||'99:99')+(isEv?'0':'2'),tm:i.time||'',t:(i.appt?(APPT[i.appt]||APPT.other).i:isEv?'📅':'✅')+' '+(i.star?'⭐ ':'')+i.title,s:done?1:isEv?-1:0})});
     D.notes.filter(n=>n.updated&&ymd(new Date(n.updated))===day).forEach(n=>L.push({k:'zz',tm:'',t:'📝 '+(n.title||String(n.body||'').slice(0,40)),s:-1}));
     L.sort((a,b)=>a.k.localeCompare(b.k));
     const wd=['Ня','Да','Мя','Лх','Пү','Ба','Бя'][parseD(day).getDay()];
@@ -52,7 +52,7 @@
       const tasks=D.items.filter(i=>!i.time&&occurs(i,day)&&!isDone(i,day)).length;
       if(tasks)add(dt(day,'08:00'),'☀️ Өнөөдөр',tasks+' ажил хийх төлөвлөгөөтэй');
       // Оройн 20:00: тухайн өдөр хийгдээгүй ажил (ажил дуусгах бүрт дахин тооцно)
-      const und=undoneTasks(day);if(und.length)add(dt(day,UNDONE_AT),'📝 Хийгдээгүй ажил байна',undoneBody(und)+' — хийгээрэй',{go:'today'});
+      const und=undoneTasks(day);if(und.length)add(dt(day,UNDONE_AT),'📝 Хийгдээгүй ажил байна',undoneBody(und)+' — хийгээрэй',{go:'today',move:day});
       // Оройн 2 минут
       if(!(D.journal[day]&&D.journal[day].mood))add(dt(day,'21:00'),'✍️ Оройн 2 минут','Өнөөдөр ямар байв? Дарж тэмдэглэл бичээрэй',{go:'journal'});
       // Тайлан
@@ -73,7 +73,7 @@
     await clearTaken();
     const list=build().map((x,i)=>({id:1000+i,channelId:CH,title:x.title,body:x.body,schedule:{at:new Date(x.at),allowWhileIdle:true},autoCancel:true,
       // Эм: шударч арилгахгүй (ongoing) — «Уусан ✓» эсвэл «Дараа» дарж байж алга болно
-      ...(x.med?{actionTypeId:MED,group:'med-'+x.extra.date+x.extra.key,extra:x.extra,ongoing:true,autoCancel:false}:x.extra?{extra:x.extra}:{})}));
+      ...(x.med?{actionTypeId:MED,group:'med-'+x.extra.date+x.extra.key,extra:x.extra,ongoing:true,autoCancel:false}:x.extra?{extra:x.extra,...(x.extra.move?{actionTypeId:UND}:{})}:{})}));
     if(list.length)await LN.schedule({notifications:list});
   }
   // Уусан эмийн мэдэгдлийг (давталтуудыг ч) самбараас арилгана
@@ -90,6 +90,7 @@
         snz[ex.date+ex.key]=Date.now()+SNOOZE_MIN*60000;lsSet('mu.medSnooze',snz);await clearTaken('med-'+ex.date+ex.key);toast(SNOOZE_MIN+' минутын дараа дахин сануулна');try{App.minimizeApp()}catch(e){}}
       else if(ex.key){setView('today');setTimeout(medsSheet,250)} // шууд чагтлах жагсаалт
       else if(ex.go==='journal')goJournal();
+      else if(ev.actionId==='move'&&ex.move){const n=moveUndone(ex.move);save();render();toast(n?'✓ '+n+' ажлыг маргааш руу шилжүүллээ':'Шилжүүлэх ажил алга');try{App.minimizeApp()}catch(e){}}
       else if(ex.go==='today')setView('today');
     }catch(e){console.warn(e)}
     resync();
@@ -114,7 +115,7 @@
   }
   async function setup(){
     try{await LN.createChannel({id:CH,name:'Сануулга',description:'Эм, уулзалт, эмчийн цаг, төлбөрийн сануулга',importance:5,visibility:1,vibration:true,lights:true,lightColor:'#5b8c7b'})}catch(e){}
-    try{await LN.registerActionTypes({types:[{id:MED,actions:[{id:'taken',title:'Уусан ✓'},{id:'snooze',title:SNOOZE_MIN+' мин дараа'}]}]})}catch(e){}
+    try{await LN.registerActionTypes({types:[{id:MED,actions:[{id:'taken',title:'Уусан ✓'},{id:'snooze',title:SNOOZE_MIN+' мин дараа'}]},{id:UND,actions:[{id:'move',title:'Бүгдийг маргааш руу →'},{id:'open',title:'Харах'}]}]})}catch(e){}
     LN.addListener('localNotificationActionPerformed',onAction);
     App.addListener('backButton',onBack);
     App.addListener('resume',()=>{try{checkReminders();render()}catch(e){}resync()});

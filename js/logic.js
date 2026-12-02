@@ -30,11 +30,11 @@ function itemRow(i,day,opts={}){
   if(i.repeat)meta.push('↻ давтагдана');
   if(overdue)meta.push('<span class="tag bad">хоцорсон</span>');
   if(i.note)meta.push('📎');
-  const st=done?'st-ok':day<=today()?'st-no':'';
+  const st=(done?'st-ok':day<=today()?'st-no':'')+(i.star?' star':'');
   return `<div class="row ${st}">
     <input type="checkbox" class="cb" ${done?'checked':''} onchange="toggleItem('${i.id}','${day}')" aria-label="Дууссан">
     ${i.time?`<span class="tm">${i.time}</span>`:''}
-    <div class="main" onclick="itemForm('${i.id}')"><div class="ttl">${i.appt?(APPT[i.appt]||APPT.other).i+' ':''}${esc(i.title)}</div><div class="meta">${meta.join(' · ')}</div></div>
+    <div class="main" onclick="itemForm('${i.id}')"><div class="ttl">${i.star?'⭐ ':''}${i.appt?(APPT[i.appt]||APPT.other).i+' ':''}${esc(i.title)}</div><div class="meta">${meta.join(' · ')}</div></div>
   </div>`;
 }
 /* ===================== Эм: давтамж, хэдэн хоног, давтан сануулга ===================== */
@@ -57,3 +57,10 @@ function medAutoTimes(n){if(n<=1)return ['08:00'];const a=n>=5?420:480,b=n>=5?12
 const UNDONE_AT='20:00';
 function undoneTasks(day){return D.items.filter(i=>i.type!=='event'&&!i.appt&&occurs(i,day)&&!isDone(i,day))}
 function undoneBody(L){return L.length+' ажил үлдсэн: '+L.slice(0,3).map(i=>i.title).join(', ')+(L.length>3?'…':'')}
+
+// Тухайн өдрийн (ба хоцорсон) хийгдээгүй, давтагддаггүй ажлыг маргааш руу шилжүүлнэ. Буцаах: хэдийг шилжүүлсэн
+function movableTasks(day){return D.items.filter(i=>i.type!=='event'&&!i.appt&&!i.repeat&&!i.done&&i.date&&i.date<=day)}
+function moveUndone(day){const L=movableTasks(day),to=addDays(day,1);L.forEach(i=>{i.date=to});return L.length}
+function moveUndoneUI(){const t=today(),n=movableTasks(t).length;if(!n)return toast('Шилжүүлэх ажил алга');
+  if(!confirm(n+' ажлыг маргааш руу шилжүүлэх үү?'))return;moveUndone(t);save();render();toast('✓ '+n+' ажлыг маргааш руу шилжүүллээ')}
+const byStar=(a,b)=>(b.star?1:0)-(a.star?1:0);

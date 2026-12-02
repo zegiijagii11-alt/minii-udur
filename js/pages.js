@@ -9,12 +9,12 @@ function vToday(){
   let out=`<button class="quickbar" onclick="openQuick()"><b>＋</b> Юу хийх вэ? “маргааш 10-д уулзалт”, “хоол 12000”…</button>`;
   out+=todaySummary(t);
 
-  const allTasks=[...overdue,...tasks];
+  const allTasks=[...overdue,...tasks].sort(byStar);
   if(!timed.length&&!allTasks.length){
     out+=`<div class="card"><h2>Өнөөдөр</h2><div class="empty">Төлөвлөсөн зүйл алга — чөлөөтэй өдөр.</div>${undated.length?`<details><summary>Хугацаагүй ажил (${undated.length})</summary>${undated.map(i=>itemRow(i,t)).join('')}</details>`:''}</div>`;
   } else {
     if(timed.length)out+=`<div class="card"><h2>Хуваарь<span class="sp"></span><button class="lnk" onclick="itemForm(null,{type:'event',date:today()})">+ нэмэх</button></h2>${timed.map(i=>itemRow(i,t)).join('')}</div>`;
-    out+=`<div class="card" id="todayTasks"><h2>Хийх ажил<span class="sp"></span><button class="lnk" onclick="itemForm(null,{date:today()})">+ нэмэх</button></h2>`;
+    out+=`<div class="card" id="todayTasks"><h2>Хийх ажил<span class="sp"></span>${movableTasks(t).length?'<button class="lnk" onclick="moveUndoneUI()">→ Маргааш</button>&nbsp;&nbsp;':''}<button class="lnk" onclick="itemForm(null,{date:today()})">+ нэмэх</button></h2>`;
     out+=allTasks.length?allTasks.map(i=>itemRow(i,occurs(i,t)?t:i.date,{showDate:i.date!==t})).join(''):`<div class="empty">Өнөөдөрт ажил алга.</div>`;
     if(undated.length)out+=`<details><summary>Хугацаагүй ажил (${undated.length})</summary>${undated.map(i=>itemRow(i,t)).join('')}</details>`;
     out+=`</div>`;

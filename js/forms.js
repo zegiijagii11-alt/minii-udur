@@ -48,8 +48,9 @@ function itemForm(id,preset={}){
     [{k:'date',l:'Огноо',type:'date',value:i.date},{k:'time',l:'Цаг',type:'time',value:i.time}],
     [{k:'remind',l:'Сануулах',type:'select',value:i.remind,options:[[0,'Яг цагт нь'],[5,'5 мин өмнө'],[15,'15 мин өмнө'],[30,'30 мин өмнө'],[60,'1 цаг өмнө'],[1440,'1 өдөр өмнө']]},
      {k:'repeat',l:'Давтах',type:'select',value:i.repeat||'',options:[['','Давтахгүй'],['day','Өдөр бүр'],['week','7 хоног бүр'],['month','Сар бүр'],['year','Жил бүр']]}],
-    {k:'note',l:'Нэмэлт тэмдэглэл',type:'textarea',rows:3,value:i.note,ph:'Хаана, хэнтэй, юу авч очих…'}],
-    onSave:o=>{if(!o.title){toast('Юу хийхээ бичнэ үү');return false}
+    {k:'note',l:'Нэмэлт тэмдэглэл',type:'textarea',rows:3,value:i.note,ph:'Хаана, хэнтэй, юу авч очих…'},
+    {k:'star',l:'⭐ Чухал — жагсаалт, виджетийн хамгийн дээр харагдана',type:'check',value:i.star}],
+    onSave:o=>{if(!o.title){toast('Юу хийхээ бичнэ үү');return false}if(!o.star)delete o.star;else o.star=true;if(!o.star)delete i.star;
       o.remind=Number(o.remind);if(o.repeat&&!o.date)o.date=today();
       if(isNew){D.items.push(Object.assign({id:uid(),created:Date.now()},i,o));}else Object.assign(i,o);
       toast('Хадгаллаа')},
