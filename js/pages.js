@@ -139,6 +139,7 @@ function vNotes(){
   const list=D.notes.filter(n=>(!UI.noteTag||(n.tags||[]).includes(UI.noteTag))&&(!q||(n.title+' '+n.body+' '+(n.tags||[]).join(' ')).toLowerCase().includes(q)))
     .sort((a,b)=>(b.pinned-a.pinned)||(b.updated-a.updated));
   let out=`<div class="inline-add"><input id="noteQ" placeholder="🔍 Тэмдэглэл хайх" value="${esc(UI.noteQ)}" oninput="UI.noteQ=this.value;UI._focusQ=true;render()"><button class="btn" onclick="quickPhoto()" aria-label="Зураг авах">📷</button><button class="btn primary" onclick="noteForm(null)">＋</button></div>`;
+  {const jn=journalDays().length;if(jn)out+=`<button class="card" style="width:100%;text-align:left;border:0;cursor:pointer;margin-bottom:10px" onclick="journalSheet()"><b>🌙 Оройн 2 минутын тэмдэглэл</b> <span class="tag">${jn}</span><div class="small">Өдөр бүрийн тэмдэглэлээ харах →</div></button>`}
   if(tags.length)out+=`<div class="seg"><button class="${!UI.noteTag?'on':''}" onclick="UI.noteTag='';UI._focusQ=false;render()">Бүгд</button>${tags.map(t=>`<button class="${UI.noteTag===t?'on':''}" onclick="UI.noteTag='${esc(t).replace(/'/g,'')}';UI._focusQ=false;render()">#${esc(t)}</button>`).join('')}</div>`;
   out+=list.length?`<div class="notes">${list.map(n=>`<div class="note" onclick="noteForm('${n.id}')">${(n.photos||[]).length?`<div class="nthumbs">${n.photos.slice(0,3).map(p=>`<span class="ph"><img data-img="${p.id}" alt=""></span>`).join('')}${n.photos.length>3?`<span class="more">+${n.photos.length-3}</span>`:''}</div>`:''}<h3>${n.pinned?'📌 ':''}${esc(n.title||'Гарчиггүй')}</h3><p>${esc(n.body)}</p><div class="tags">${(n.tags||[]).map(t=>`<span class="tag">#${esc(t)}</span>`).join('')}<span class="small">${dayLabel(ymd(new Date(n.updated)))}</span></div></div>`).join('')}</div>`
     :`<div class="card empty">${D.notes.length?'Олдсонгүй.':'Тэмдэглэл алга. ＋ дарж эхлээрэй. Хурдан нэмэхэд <b>тэмдэглэл: …</b> гэж бичиж болно.'}</div>`;
@@ -480,5 +481,22 @@ function vHist(){
 }
 // Нэг өдрийн дэлгэрэнгүй
 function histSheet(d){const h=histDay(d);
-  openSheet(`<h3>${longDate(d)}</h3><div class="small" style="margin-bottom:6px">${histChips(h)||'Бүртгэл алга'}</div>${histDetail(h)}
+  openSheet(`<h3>${longDate(d)}</h3><div class="small" style="margin-bottom:6px">${histChips(h)||'Бүртгэл алга'}</div>${histDetail(h)}${journalEntry(d)}
     <div class="row-btns"><button class="btn sm ghost" onclick="closeSheet();itemForm(null,{date:'${d}'})">+ Ажил нэмэх</button><span class="sp"></span><button class="btn primary" onclick="closeSheet()">Хаах</button></div>`)}
+
+/* ---------- 🌙 Оройн 2 минутын тэмдэглэл: бүх өдрөөр харах ---------- */
+const J_MOODS=['😞','🙁','😐','🙂','😄'];
+function journalDays(){return Object.keys(D.journal||{}).filter(d=>{const j=D.journal[d];return j&&(j.good||j.mood||j.top)}).sort().reverse()}
+function journalEntry(d){const j=(D.journal||{})[d];if(!j||!(j.good||j.mood||j.top))return '';
+  return `<div class="card" style="margin-top:10px;background:var(--pri-soft);border:0"><b>🌙 Оройн 2 минут ${j.mood?J_MOODS[j.mood-1]:''}</b>
+    ${j.good?`<div style="white-space:pre-wrap;margin-top:4px">${esc(j.good)}</div>`:''}${j.top?`<div class="small" style="margin-top:4px">Маргаашийн чухал ажил: <b>${esc(j.top)}</b></div>`:''}</div>`}
+function journalSheet(q){
+  const days=journalDays(),qq=(q||'').toLowerCase();
+  const L=days.filter(d=>!qq||((D.journal[d].good||'')+' '+(D.journal[d].top||'')).toLowerCase().includes(qq));
+  openSheet(`<h3>🌙 Оройн 2 минутын тэмдэглэл</h3>
+    <input id="jq" placeholder="🔍 Хайх" value="${esc(q||'')}" onchange="journalSheet(this.value)" style="width:100%;margin-bottom:8px">
+    ${L.length?L.map(d=>{const j=D.journal[d];return `<div class="row" style="align-items:flex-start"><div class="main">
+      <div class="ttl">${j.mood?J_MOODS[j.mood-1]+' ':''}<b>${longDate(d)}</b></div>
+      ${j.good?`<div style="white-space:pre-wrap;margin-top:3px">${esc(j.good)}</div>`:''}
+      ${j.top?`<div class="meta">Маргаашийн чухал ажил: ${esc(j.top)}</div>`:''}</div></div>`}).join(''):'<div class="empty">Тэмдэглэл алга. Орой бүр 21:00-д «Оройн 2 минут» сануулга ирнэ.</div>'}
+    <div class="row-btns"><span class="sp"></span><button class="btn primary" onclick="closeSheet()">Хаах</button></div>`)}

@@ -116,6 +116,7 @@ function groups(){
       {k:'target',l:'Сарын төсөв',act:()=>budgetForm()}]},
     notes:{l:'Тэмдэглэл',ic:'notes',subs:[
       {k:'notes',l:'Тэмдэглэл',go:()=>setView('notes')},
+      {k:'notes',l:'Оройн 2 минут',act:()=>journalSheet()},
       {k:'habits',l:'Зуршил',n:hab,go:()=>goLife('habits')},
       {k:'cart',l:'Худалдан авах',n:shop,go:()=>goLife('home'),sec:'shop'},
       {k:'broom',l:'Гэрийн ажил',n:chores,go:()=>goLife('home'),sec:'chores'},
