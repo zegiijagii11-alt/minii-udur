@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<TextView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/wItem" android:layout_width="match_parent" android:layout_height="wrap_content"
-    android:paddingTop="6dp" android:paddingBottom="6dp" android:textSize="14sp" android:textColor="#3A3A36"
-    android:maxLines="2" android:ellipsize="end" />
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/wRow" android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="horizontal" android:gravity="center_vertical"
+    android:paddingTop="7dp" android:paddingBottom="7dp">
+    <TextView android:id="@+id/wTime" android:layout_width="48dp" android:layout_height="wrap_content"
+        android:textSize="13sp" android:textStyle="bold" android:textColor="#5B8C7B" />
+    <TextView android:id="@+id/wItem" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+        android:textSize="14sp" android:textColor="#2E2E2B" android:maxLines="2" android:ellipsize="end" />
+</LinearLayout>

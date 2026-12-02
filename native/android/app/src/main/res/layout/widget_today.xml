@@ -1,14 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/wRoot" android:layout_width="match_parent" android:layout_height="match_parent"
-    android:orientation="vertical" android:padding="10dp" android:background="@drawable/widget_bg">
-    <TextView android:id="@+id/wHead" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:text="Өнөөдөр" android:textStyle="bold" android:textSize="14sp" android:textColor="#2F5247"
-        android:paddingBottom="6dp" android:maxLines="2" />
-    <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent">
+    android:orientation="vertical" android:background="@drawable/widget_bg">
+
+    <!-- Толгой: огноо, хураангуй, гүйцэтгэлийн шугам -->
+    <LinearLayout android:id="@+id/wHeadBox" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:background="@drawable/widget_head"
+        android:paddingLeft="14dp" android:paddingRight="14dp" android:paddingTop="10dp" android:paddingBottom="10dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+            <TextView android:id="@+id/wTitle" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                android:text="Өнөөдөр" android:textStyle="bold" android:textSize="15sp" android:textColor="#FFFFFF" android:maxLines="1" />
+            <TextView android:id="@+id/wPct" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="" android:textStyle="bold" android:textSize="15sp" android:textColor="#FFFFFF" />
+        </LinearLayout>
+        <TextView android:id="@+id/wSum" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="" android:textSize="13sp" android:textColor="#E8F1EC" android:paddingTop="2dp" android:maxLines="1" />
+        <ProgressBar android:id="@+id/wProg" style="@android:style/Widget.ProgressBar.Horizontal"
+            android:layout_width="match_parent" android:layout_height="5dp" android:layout_marginTop="7dp"
+            android:max="100" android:progress="0"
+            android:progressTint="#FFFFFF" android:progressBackgroundTint="#66FFFFFF" />
+    </LinearLayout>
+
+    <!-- Үлдсэн зүйлс (хийсэн нь харагдахгүй) -->
+    <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent"
+        android:paddingLeft="12dp" android:paddingRight="12dp" android:paddingTop="4dp" android:paddingBottom="6dp">
         <ListView android:id="@+id/wList" android:layout_width="match_parent" android:layout_height="match_parent"
-            android:divider="#22000000" android:dividerHeight="1dp" />
+            android:divider="#14000000" android:dividerHeight="1dp" android:scrollbars="none" />
         <TextView android:id="@+id/wEmpty" android:layout_width="match_parent" android:layout_height="match_parent"
-            android:gravity="center" android:text="Өнөөдөр төлөвлөсөн зүйл алга" android:textColor="#7A776E" android:textSize="13sp" />
+            android:gravity="center" android:text="🎉 Өнөөдрийн бүх зүйл хийгдсэн" android:textColor="#4E8A5E" android:textSize="14sp" />
     </FrameLayout>
 </LinearLayout>

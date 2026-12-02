@@ -16,15 +16,19 @@
   // ---- Нүүр дэлгэцийн виджет: өнөөдөр (+ дараагийн 2 өдөр, шөнө дунд өнгөрөхөд апп нээгээгүй ч зөв харагдана) ----
   const WG=plug('WidgetBridge');
   function widgetDay(day){
-    const L=[],log=D.medLog[day]||{};let mt=0,mk=0,tt=0,tk=0;
-    medDoses(day).forEach(({m,x})=>{const ok=!!log[m.id+'@'+x];mt++;if(ok)mk++;L.push({k:x+'1',t:'💊 '+x+' '+m.name+(m.dose?' · '+m.dose:''),s:ok?1:0})});
-    D.items.filter(i=>occurs(i,day)).forEach(i=>{const ev=i.type==='event'||i.appt,done=isDone(i,day);
-      if(!ev){tt++;if(done)tk++}
-      L.push({k:(i.time||'99:99')+(ev?'0':'2'),t:(i.appt?(APPT[i.appt]||APPT.other).i:ev?'📅':'✅')+' '+(i.time?i.time+' ':'')+i.title,s:done?1:ev?-1:0})});
-    D.notes.filter(n=>n.updated&&ymd(new Date(n.updated))===day).forEach(n=>L.push({k:'zz',t:'📝 '+(n.title||String(n.body||'').slice(0,40)),s:-1}));
+    const L=[],log=D.medLog[day]||{};let mt=0,mk=0,tt=0,tk=0,ev=0;
+    medDoses(day).forEach(({m,x})=>{const ok=!!log[m.id+'@'+x];mt++;if(ok)mk++;L.push({k:x+'1',tm:x,t:'💊 '+m.name+(m.dose?' · '+m.dose:''),s:ok?1:0})});
+    D.items.filter(i=>occurs(i,day)).forEach(i=>{const isEv=i.type==='event'||i.appt,done=isDone(i,day);
+      if(isEv){if(!done)ev++}else{tt++;if(done)tk++}
+      L.push({k:(i.time||'99:99')+(isEv?'0':'2'),tm:i.time||'',t:(i.appt?(APPT[i.appt]||APPT.other).i:isEv?'📅':'✅')+' '+i.title,s:done?1:isEv?-1:0})});
+    D.notes.filter(n=>n.updated&&ymd(new Date(n.updated))===day).forEach(n=>L.push({k:'zz',tm:'',t:'📝 '+(n.title||String(n.body||'').slice(0,40)),s:-1}));
     L.sort((a,b)=>a.k.localeCompare(b.k));
-    const head='Өнөөдөр · '+day.slice(5).replace('-','/')+(mt?' · 💊 '+mk+'/'+mt:'')+(tt?' · ✅ '+tk+'/'+tt:'');
-    return {head,items:L.map(({t,s})=>({t,s}))};
+    const wd=['Ня','Да','Мя','Лх','Пү','Ба','Бя'][parseD(day).getDay()];
+    const sum=[mt?'💊 '+mk+'/'+mt:'',tt?'✅ '+tk+'/'+tt:'',ev?'📅 '+ev:''].filter(Boolean).join('    ')||'Төлөвлөсөн зүйл алга';
+    const tot=mt+tt,pct=tot?Math.round(100*(mk+tk)/tot):-1;
+    return {title:'Өнөөдөр · '+day.slice(5).replace('-','/')+' '+wd,sum,pct,
+      head:'Өнөөдөр · '+day.slice(5).replace('-','/')+(mt?' · 💊 '+mk+'/'+mt:'')+(tt?' · ✅ '+tk+'/'+tt:''), // хуучин APK-д
+      items:L.map(({tm,t,s})=>({tm,t,s}))};
   }
   async function widgetPush(){const days={},t=today();[0,1,2].forEach(k=>{const d=addDays(t,k);days[d]=widgetDay(d)});await WG.update({json:JSON.stringify({days})})}
   // Бүх сануулгын жагсаалтыг одоогийн мэдээллээс бүтээнэ
@@ -179,7 +183,7 @@
     if(document.getElementById('otaBan'))return;const b=document.createElement('div');b.id='otaBan';
     b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:60;background:var(--acc,#5b8c7b);color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;box-shadow:0 4px 16px rgba(0,0,0,.2);display:flex;gap:10px;align-items:center';
     b.innerHTML='<span style="flex:1">Аппын шинэ суулгац гарсан (v'+esc(m.version)+'). Татаж суулгана уу.</span><button style="background:#fff;color:#2f5247;border:0;border-radius:10px;padding:8px 12px;font-weight:600">Татах</button><button aria-label="Хаах" style="background:none;border:0;color:#fff;font-size:18px">×</button>';
-    b.children[1].onclick=()=>{location.href=OTA_URL+(m.apk||'apk/miniy-udur.apk')};b.children[2].onclick=()=>b.remove();document.body.appendChild(b);
+    b.children[1].onclick=()=>{const u=OTA_URL+(m.apk||'apk/miniy-udur.apk')+'?v='+m.version;WG.openUrl({url:u}).catch(()=>{location.href=u})};b.children[2].onclick=()=>b.remove();document.body.appendChild(b);
   }
   App.addListener('resume',()=>otaCheck());
   window.addEventListener('load',()=>{setTimeout(otaConfirm,3000);setTimeout(otaCheck,1500)});
