@@ -26,15 +26,17 @@ public class TodayNote extends BroadcastReceiver {
 
     @Override
     public void onReceive(Context c, Intent i) {
-        refresh(c);
-        TodayWidget.refreshAll(c);
+        final PendingResult pr = goAsync();
+        StepCounter.sample(c, () -> {           // алхам уншаад дараа нь хураангуй, виджетийг шинэчилнэ
+            try { refresh(c); TodayWidget.refreshAll(c); } finally { pr.finish(); }
+        });
     }
 
     static void refresh(Context c) {
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
         boolean on = c.getSharedPreferences(TodayWidget.PREFS, Context.MODE_PRIVATE).getBoolean("lock", false);
-        if (!on) { nm.cancel(ID); alarm(c, false); return; }
+        if (!on) { nm.cancel(ID); alarm(c, StepCounter.on(c)); return; }
 
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationChannel ch = new NotificationChannel(CH, "Өнөөдрийн хураангуй (түгжээтэй дэлгэц)", NotificationManager.IMPORTANCE_DEFAULT);
@@ -56,6 +58,7 @@ public class TodayNote extends BroadcastReceiver {
             String sum = d.optString("sum", "");
             int pct = d.optInt("pct", -1);
             title = "Өнөөдөр · " + sum + (pct >= 0 ? "  · " + pct + "%" : "");
+            if (StepCounter.on(c)) title += "  · 👣 " + StepCounter.fmt(StepCounter.today(c));
             String next = null, late = null, untimed = null;
             JSONArray a = d.optJSONArray("items");
             int left = 0;

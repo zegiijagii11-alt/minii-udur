@@ -30,6 +30,20 @@
       head:'Өнөөдөр · '+day.slice(5).replace('-','/')+(mt?' · 💊 '+mk+'/'+mt:'')+(tt?' · ✅ '+tk+'/'+tt:''), // хуучин APK-д
       items:L.map(({tm,t,s})=>({tm,t,s}))};
   }
+  // ---- Алхам: утасны алхам тоологч (Android талд 30 мин тутам тоолно) ----
+  async function stepsSync(){
+    try{
+      const first=!lsGet('mu.stepsAsked');if(first)lsSet('mu.stepsAsked',1);
+      const r=first?await WG.stepsPermission():await WG.steps();
+      if(!r||!r.available){D.settings.stepsNA=true;return}
+      if(!r.permitted){D.settings.stepsOff=true;return}
+      delete D.settings.stepsOff;delete D.settings.stepsNA;
+      const h=JSON.parse(r.hist||'{}');let ch=false;D.steps=D.steps||{};
+      Object.entries(h).forEach(([d,n])=>{n=+n||0;if(n>(D.steps[d]||0)){D.steps[d]=n;ch=true}}); // их нь зөв (өөр утсан дээр тоолсныг дарахгүй)
+      if(ch){save();scheduleRender()}
+    }catch(e){}
+  }
+  window.stepsAsk=async()=>{lsSet('mu.stepsAsked',null);await stepsSync();render()};
   async function widgetPush(){const days={},t=today();[0,1,2].forEach(k=>{const d=addDays(t,k);days[d]=widgetDay(d)});await WG.update({json:JSON.stringify({days,lock:D.settings.lockNote!==false})})}
   // Бүх сануулгын жагсаалтыг одоогийн мэдээллээс бүтээнэ
   function build(){
@@ -53,6 +67,8 @@
       if(tasks)add(dt(day,'08:00'),'☀️ Өнөөдөр',tasks+' ажил хийх төлөвлөгөөтэй');
       // Оройн 20:00: тухайн өдөр хийгдээгүй ажил (ажил дуусгах бүрт дахин тооцно)
       const und=undoneTasks(day);if(und.length)add(dt(day,UNDONE_AT),'📝 Хийгдээгүй ажил байна',undoneBody(und)+' — хийгээрэй',{go:'today',move:day});
+      // Ням гараг 19:00: долоо хоногийн дүн
+      if(parseD(day).getDay()===0)add(dt(day,WEEK_AT),'📊 Долоо хоногийн дүн',k===0?weekLine()+' — дарж дэлгэрэнгүй харах':'Энэ долоо хоногт юу хийснээ харах уу? Дарж үзээрэй',{go:'week'});
       // Оройн 2 минут
       if(!(D.journal[day]&&D.journal[day].mood))add(dt(day,'21:00'),'✍️ Оройн 2 минут','Өнөөдөр ямар байв? Дарж тэмдэглэл бичээрэй',{go:'journal'});
       // Тайлан
@@ -92,6 +108,7 @@
       else if(ex.go==='journal')goJournal();
       else if(ev.actionId==='move'&&ex.move){const n=moveUndone(ex.move);save();render();toast(n?'✓ '+n+' ажлыг маргааш руу шилжүүллээ':'Шилжүүлэх ажил алга');try{App.minimizeApp()}catch(e){}}
       else if(ex.go==='today')setView('today');
+      else if(ex.go==='week'){setView('today');setTimeout(weekSheet,250)}
     }catch(e){console.warn(e)}
     resync();
   }
@@ -118,10 +135,10 @@
     try{await LN.registerActionTypes({types:[{id:MED,actions:[{id:'taken',title:'Уусан ✓'},{id:'snooze',title:SNOOZE_MIN+' мин дараа'}]},{id:UND,actions:[{id:'move',title:'Бүгдийг маргааш руу →'},{id:'open',title:'Харах'}]}]})}catch(e){}
     LN.addListener('localNotificationActionPerformed',onAction);
     App.addListener('backButton',onBack);
-    App.addListener('resume',()=>{try{checkReminders();render()}catch(e){}resync()});
+    App.addListener('resume',()=>{try{checkReminders();render()}catch(e){}resync();stepsSync()});
     // Гадны холбоос (Google Sheet г.м.) системийн хөтөч/апп-аар нээгдэнэ
     window.open=url=>{if(url)location.href=url;return null};
-    ready=true;
+    ready=true;setTimeout(stepsSync,2500);
     try{const p=await LN.checkPermissions();if(p.display==='granted'){if(!D.settings.notify){D.settings.notify=true;saveLocal()}}else if(p.display!=='denied'){if(await requestPermission()){D.settings.notify=true;saveLocal()}}}catch(e){}
     resync();
   }

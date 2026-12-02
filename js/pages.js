@@ -57,6 +57,7 @@ function vToday(){
     out+=`<div class="card"><h2>Маргааш</h2>${tomorrow.map(i=>itemRow(i,addDays(t,1))).join('')}</div>`;
   }
   if(now().getHours()>=17||D.journal[t])out+=journalCard(t);
+  if(now().getDay()===0)out+=`<button class="card" style="width:100%;text-align:left;border:0;cursor:pointer" onclick="weekSheet()"><b>📊 Долоо хоногийн дүн</b><div class="small">${weekLine()} →</div></button>`;
   out+=weekCard();
   return out;
 }
@@ -278,6 +279,7 @@ function vLife(){
       :`<div class="empty">Эмчид үзүүлэх, шинжилгээ өгөх, эмнэлэгт очих цагаа нэмбэл өмнөх өдөр болон цаг болохоос өмнө сануулна. Хурдан нэмэхэд “12/05 10-д дотрын эмчид үзүүлэх” гэж бичиж болно.</div>`;
     if(pastA.length)out+=`<details><summary>Өмнөх үзлэгүүд (${pastA.length})</summary>${pastA.slice(0,30).map(i=>`<div class="row" style="cursor:pointer" onclick="apptForm('${i.id}')"><span>${(APPT[i.appt]||APPT.other).i}</span><div class="main"><div class="ttl">${esc(i.title)}</div><div class="meta">${dayLabel(i.date)}${i.place?' · '+esc(i.place):''}</div>${i.result?`<div class="meta">📄 ${esc(i.result.slice(0,80))}</div>`:'<div class="meta">+ үр дүн бичих</div>'}</div></div>`).join('')}</details>`;
     out+=`</div>`;}
+    if(!UI.sec)out+=stepsCard();
     if(!UI.sec)out+=healthReport();
     if(UI.sec==='meds'){
     out+=`<div class="card"><h2>Эм<span class="sp"></span><button class="lnk" onclick="medForm(null)">+ нэмэх</button></h2>`;
@@ -404,4 +406,18 @@ function todaySummary(t){
     ${cell('✅ Ажил',tk.length?tkDone+'/'+tk.length:'—',tk.length?tkDone===tk.length:null,"var e=document.getElementById('todayTasks');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})")}
     ${cell('📅 Уулзалт',ev||'—',null,"setView('plan')")}
     ${cell('💧 Ус',w+'/'+g,w>=g,'addWater()')}</div></div>`;
+}
+
+// 👣 Өдөр бүрийн алхам (Android апп автоматаар тоолно)
+function stepsCard(){
+  const t=today(),S=D.steps||{},n=S[t]||0,g=D.settings.stepGoal||10000,km=Math.round(n*0.72/100)/10;
+  const days=[...Array(7)].map((_,k)=>addDays(t,k-6)),mx=Math.max(g,...days.map(d=>S[d]||0));
+  const nat=window.NativeApp&&NativeApp.isNative,has=Object.keys(S).length;
+  if(!has&&!nat)return '';
+  const bars=days.map(d=>{const v=S[d]||0,h=Math.round(56*v/mx);return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:3px"><div style="width:70%;height:56px;display:flex;align-items:flex-end"><div style="width:100%;height:${Math.max(h,2)}px;border-radius:4px;background:${v>=g?'var(--ok)':'color-mix(in srgb,var(--pri) 55%,transparent)'}"></div></div><small style="font-size:.7rem;color:var(--muted)">${['Ня','Да','Мя','Лх','Пү','Ба','Бя'][parseD(d).getDay()]}</small></div>`}).join('');
+  const note=D.settings.stepsNA?'Энэ утсанд алхам тоологч алга.':D.settings.stepsOff?'<button class="lnk" onclick="stepsAsk()">Алхам тоолох зөвшөөрөл өгөх →</button>':!has?'Алхам тоолж эхэллээ — хэсэг алхсаны дараа энд гарна.':'';
+  return `<div class="card"><h2>👣 Алхам<span class="sp"></span><span class="tag ${n>=g?'ok':''}">${n.toLocaleString('en-US')} / ${g.toLocaleString('en-US')}</span></h2>
+    <div class="small">${km} км${n>=g?' · 🎉 Өдрийн зорилгоо биелүүллээ':''}</div>
+    <div style="height:6px;border-radius:3px;background:var(--line);margin:8px 0;overflow:hidden"><div style="height:100%;width:${Math.min(100,Math.round(100*n/g))}%;background:var(--ok)"></div></div>
+    <div style="display:flex;gap:2px;margin-top:6px">${bars}</div>${note?`<div class="small" style="margin-top:6px">${note}</div>`:''}</div>`;
 }

@@ -64,3 +64,34 @@ function moveUndone(day){const L=movableTasks(day),to=addDays(day,1);L.forEach(i
 function moveUndoneUI(){const t=today(),n=movableTasks(t).length;if(!n)return toast('Шилжүүлэх ажил алга');
   if(!confirm(n+' ажлыг маргааш руу шилжүүлэх үү?'))return;moveUndone(t);save();render();toast('✓ '+n+' ажлыг маргааш руу шилжүүллээ')}
 const byStar=(a,b)=>(b.star?1:0)-(a.star?1:0);
+
+/* ===================== Долоо хоногийн дүн (Ням гарагийн 19:00) ===================== */
+const WEEK_AT='19:00';
+function weekStart(day){const d=parseD(day),w=(d.getDay()+6)%7;return addDays(day,-w)} // Даваа гараг
+function weekStats(ws){
+  const t=today(),days=[...Array(7)].map((_,k)=>addDays(ws,k)).filter(d=>d<=t),inW=d=>d&&d>=ws&&d<=addDays(ws,6);
+  let done=0;D.items.forEach(i=>{if(i.type==='event'&&!i.appt)return;if(i.repeat)done+=(i.doneDates||[]).filter(inW).length;else if(i.done&&inW(i.doneAt))done++});
+  let ms=0,mk=0;days.forEach(d=>{const log=D.medLog[d]||{};medDoses(d).forEach(({m,x})=>{ms++;if(log[m.id+'@'+x])mk++})});
+  const water=days.length?days.reduce((a,d)=>a+(D.water[d]||0),0)/days.length:0;
+  const notes=D.notes.filter(n=>n.updated&&inW(ymd(new Date(n.updated)))).length;
+  let best=null,bestN=0;days.forEach(d=>{let n=0;D.items.forEach(i=>{if(i.repeat?(i.doneDates||[]).includes(d):(i.done&&i.doneAt===d))n++});if(n>bestN){bestN=n;best=d}});
+  const sd=days.filter(d=>(D.steps||{})[d]),steps=sd.length?Math.round(sd.reduce((a,d)=>a+D.steps[d],0)/sd.length):null;
+  return {done,medPct:ms?Math.round(100*mk/ms):null,water,notes,best,bestN,days:days.length,steps};
+}
+function weekLine(){const ws=weekStart(today()),a=weekStats(ws),b=weekStats(addDays(ws,-7));const df=a.done-b.done;
+  return a.done+' ажил хийсэн'+(df>0?' (өмнөхөөс +'+df+' 💪)':df<0?' ('+df+')':'')+(a.medPct!=null?', эм '+a.medPct+'%':'')}
+function weekSheet(){
+  const ws=weekStart(today()),a=weekStats(ws),b=weekStats(addDays(ws,-7));
+  const cmp=(x,y,u)=>y==null||x==null?'':x>y?`<small style="color:var(--ok)">▲ ${Math.round((x-y)*10)/10}${u||''}</small>`:x<y?`<small style="color:var(--bad)">▼ ${Math.round((y-x)*10)/10}${u||''}</small>`:'<small>өмнөхтэй адил</small>';
+  const msg=a.done>b.done?'Өмнөх долоо хоногоос илүү ажилласан байна. Гайхалтай! 💪':a.medPct===100?'Эмээ нэг ч удаа алгасаагүй. Баяр хүргэе! 🎉':a.done?'Сайн ажиллалаа. Ирэх долоо хоногт ч ингээд үргэлжлүүлээрэй 🌱':'Шинэ долоо хоног — шинэ эхлэл. Чи чадна 🌱';
+  openSheet(`<h3>📊 Долоо хоногийн дүн</h3><div class="small">${dayLabel(ws)} – ${dayLabel(addDays(ws,6))}</div>
+    <div class="stats" style="grid-template-columns:repeat(2,1fr);margin:10px 0">
+      <div class="stat"><small>✅ Хийсэн ажил</small><b>${a.done}</b>${cmp(a.done,b.done)}</div>
+      <div class="stat"><small>💊 Эм уусан</small><b>${a.medPct!=null?a.medPct+'%':'—'}</b>${cmp(a.medPct,b.medPct,'%')}</div>
+      <div class="stat"><small>💧 Ус (өдөрт)</small><b>${fmtH(a.water)} аяга</b>${cmp(Math.round(a.water*10)/10,Math.round(b.water*10)/10)}</div>
+      <div class="stat"><small>📝 Тэмдэглэл</small><b>${a.notes}</b>${cmp(a.notes,b.notes)}</div>
+      ${a.steps!=null?`<div class="stat" style="grid-column:span 2"><small>👣 Алхам (өдөрт дунджаар)</small><b>${a.steps.toLocaleString('en-US')}</b>${cmp(a.steps,b.steps)}</div>`:''}</div>
+    ${a.best?`<div class="small">🏆 Хамгийн бүтээлтэй өдөр: <b>${dayLabel(a.best)}</b> — ${a.bestN} ажил</div>`:''}
+    <div class="card" style="margin-top:10px;text-align:center;font-weight:600">${msg}</div>
+    <div class="row-btns"><span class="sp"></span><button class="btn primary" onclick="closeSheet()">Хаах</button></div>`);
+}

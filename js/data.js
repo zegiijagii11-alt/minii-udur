@@ -1,7 +1,7 @@
 /* ===================== Өгөгдөл ===================== */
 const KEY='miniiudur.v1';
 const DEF={items:[],notes:[],tx:[],bills:[],budget:0,meds:[],medLog:{},health:[],water:{},habits:[],habitLog:{},shopping:[],chores:[],journal:{},
-  ot:[],reports:[],settings:{name:'',theme:'auto',fs:16,notify:false,waterGoal:8,otRate:0,shiftLink:'',rooms:['CT','MRI','Рентген'],contrastRooms:['CT','MRI'],reportRemind:'20:00'},notified:{}};
+  ot:[],reports:[],steps:{},settings:{stepGoal:10000,name:'',theme:'auto',fs:16,notify:false,waterGoal:8,otRate:0,shiftLink:'',rooms:['CT','MRI','Рентген'],contrastRooms:['CT','MRI'],reportRemind:'20:00'},notified:{}};
 const SHEET_LINK='https://docs.google.com/spreadsheets/d/1seWg1MBaKH9GCyZ6A-U-omfMONuJNxLg/edit';
 const shiftLink=()=>D.settings.shiftLink||SHEET_LINK;
 const RT_LINK='https://docs.google.com/spreadsheets/d/1Cydu4P2CNALnXbmuBVTrnzQDd-NcQgse_oOkfZKvgC0/edit?gid=41314390#gid=41314390';

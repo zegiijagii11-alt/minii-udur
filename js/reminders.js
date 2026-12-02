@@ -32,6 +32,8 @@ function checkReminders(){
   }
   // Оройн 20:00: өнөөдөр хийгдээгүй ажил
   if(mins>=toMin(UNDONE_AT)&&mins<23*60){const L=undoneTasks(t);if(L.length)fire('und'+t,'📝 Хийгдээгүй ажил байна',undoneBody(L)+' — хийгээрэй')}
+  // Ням гараг 19:00: долоо хоногийн дүн
+  if(n.getDay()===0&&mins>=toMin(WEEK_AT)&&mins<23*60)fire('wk'+t,'📊 Долоо хоногийн дүн',weekLine());
   // Тайлан бичих сануулга (сүүлийн 2 долоо хоногт тайлан бичсэн бол)
   const rr=D.settings.reportRemind;if(rr&&repActive()&&mins>=toMin(rr)&&mins<toMin(rr)+240&&!repGet(t))fire('rep'+t,'📋 Тайлан','Өнөөдөр аль өрөөнд хэдэн хүн оруулснаа бичих үү?');
   // Сарын сүүлийн өдөр: илүү цагийн нэгтгэл

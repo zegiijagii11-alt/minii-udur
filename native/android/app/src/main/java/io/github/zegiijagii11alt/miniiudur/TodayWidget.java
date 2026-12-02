@@ -46,7 +46,9 @@ public class TodayWidget extends AppWidgetProvider {
         if (d != null) {
             int pct = d.optInt("pct", -1);
             rv.setTextViewText(R.id.wTitle, d.optString("title", "Өнөөдөр"));
-            rv.setTextViewText(R.id.wSum, d.optString("sum", ""));
+            String sum = d.optString("sum", "");
+            if (StepCounter.on(c)) sum += "    👣 " + StepCounter.fmt(StepCounter.today(c));
+            rv.setTextViewText(R.id.wSum, sum);
             rv.setTextViewText(R.id.wPct, pct >= 0 ? pct + "%" : "");
             rv.setProgressBar(R.id.wProg, 100, Math.max(pct, 0), false);
         } else {

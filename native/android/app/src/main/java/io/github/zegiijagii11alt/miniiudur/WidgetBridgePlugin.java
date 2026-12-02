@@ -1,15 +1,22 @@
 package io.github.zegiijagii11alt.miniiudur;
 
+import android.Manifest;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Build;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.PermissionState;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
 
-/** Апп (JS) ↔ Android: виджетийн өгөгдөл хадгалах, холбоосыг гадны хөтөч/апп-аар нээх. */
-@CapacitorPlugin(name = "WidgetBridge")
+/** Апп (JS) ↔ Android: виджет, түгжээтэй дэлгэцийн хураангуй, гадны холбоос, алхам тоологч. */
+@CapacitorPlugin(name = "WidgetBridge",
+    permissions = { @Permission(strings = { Manifest.permission.ACTIVITY_RECOGNITION }, alias = "activity") })
 public class WidgetBridgePlugin extends Plugin {
     @PluginMethod
     public void update(PluginCall call) {
@@ -35,4 +42,28 @@ public class WidgetBridgePlugin extends Plugin {
             call.resolve();
         } catch (Exception e) { call.reject(e.getMessage()); }
     }
+
+    /** Алхам: одоогийн утгыг уншаад өдөр бүрийн түүхийг буцаана {available, permitted, hist:"{date:n}"}. */
+    @PluginMethod
+    public void steps(PluginCall call) {
+        final Context c = getContext();
+        final JSObject r = new JSObject();
+        r.put("available", StepCounter.available(c));
+        r.put("permitted", StepCounter.permitted(c));
+        if (StepCounter.permitted(c) && StepCounter.available(c)) {
+            c.getSharedPreferences(StepCounter.P, Context.MODE_PRIVATE).edit().putBoolean("on", true).apply();
+            TodayNote.alarm(c, true); // 30 мин тутам тоолно
+        }
+        StepCounter.sample(c, () -> { r.put("hist", StepCounter.history(c)); call.resolve(r); });
+    }
+
+    /** Алхам тоолох зөвшөөрөл (Android 10+ «Биеийн хөдөлгөөн»). Зөвшөөрсний дараа steps() буцаана. */
+    @PluginMethod
+    public void stepsPermission(PluginCall call) {
+        if (Build.VERSION.SDK_INT < 29 || getPermissionState("activity") == PermissionState.GRANTED) { steps(call); return; }
+        requestPermissionForAlias("activity", call, "stepsPermCb");
+    }
+
+    @PermissionCallback
+    private void stepsPermCb(PluginCall call) { steps(call); }
 }

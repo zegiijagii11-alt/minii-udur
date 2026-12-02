@@ -54,6 +54,10 @@ function spaces(){
   S.push({name:'meta',
     local:()=>{const s={};META_SET.forEach(k=>{const v=D.settings[k];if(v!==undefined&&v!==''&&v!==null)s[k]=v});return new Map([['main',{id:'main',budget:D.budget||0,s}]])},
     apply:(id,o)=>{if(!o)return;D.budget=o.budget||0;META_SET.forEach(k=>{D.settings[k]=o.s&&o.s[k]!==undefined?o.s[k]:DEF.settings[k]})}});
+  // Алхам: {огноо: тоо} — утас тоолж, бусад төхөөрөмж харна
+  S.push({name:'steps',
+    local:()=>new Map(Object.entries(D.steps||{}).map(([d,n])=>[d,{id:d,n}])),
+    apply:(id,o)=>{D.steps=D.steps||{};if(o)D.steps[id]=o.n;else delete D.steps[id]}});
   // keep: энэ төхөөрөмж дээр алга болсон нь «устгасан» гэсэн үг биш (хуучин хувилбартай таб дарж бичсэн байж болно) → үүлнээс сэргээнэ. Салгахад rosterOff тэмдэглэнэ.
   S.push({name:'sheet',keep:true,
     local:()=>{const s={};SHEET_SET.forEach(k=>{if(D.settings[k])s[k]=D.settings[k]});if(D.settings.rosterOff)s.off=1;return new Map(s.off||s.rosterUrl?[['main',{id:'main',s}]]:[])},
