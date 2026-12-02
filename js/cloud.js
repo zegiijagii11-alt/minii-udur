@@ -178,7 +178,7 @@ function onUser(u){
   if(owner&&owner!==u.uid)wipeLocal(); // өөр хүний мэдээллийг холихгүй
   lsSet(OWNER_KEY,u.uid);
   if(!D.settings.name&&u.displayName){D.settings.name=u.displayName.split(' ')[0];saveLocal()}
-  showAuth(false);cloudSubscribe();render();
+  showAuth(false);cloudSubscribe();render();setTimeout(()=>showIntro(),900);
 }
 function wipeLocal(){
   D=JSON.parse(JSON.stringify(DEF));SY={};saveLocal();

@@ -7,13 +7,16 @@ function openForm(cfg){
     else if(fl.type==='select')inp=`<select id="f_${fl.k}">${fl.options.map(([val,lab])=>`<option value="${esc(val)}" ${String(val)===String(v)?'selected':''}>${esc(lab)}</option>`).join('')}</select>`;
     else if(fl.type==='check')return `<div class="fld"><label class="chk"><input type="checkbox" id="f_${fl.k}" ${v?'checked':''}> ${esc(fl.l)}</label></div>`;
     else inp=`<input id="f_${fl.k}" type="${fl.type||'text'}" value="${esc(v)}" ${fl.type==='number'?'inputmode="decimal" step="any"':''} placeholder="${esc(fl.ph||'')}">`;
+    if(fl.chips)inp+=`<div class="chips"><button type="button" class="chip" onclick="$('#f_${fl.k}').value=today()">Өнөөдөр</button><button type="button" class="chip" onclick="$('#f_${fl.k}').value=addDays(today(),1)">Маргааш</button><button type="button" class="chip" onclick="$('#f_${fl.k}').value=''">Огноогүй</button></div>`;
     return `<div class="fld"><label for="f_${fl.k}">${esc(fl.l)}</label>${inp}</div>`};
-  const body=cfg.fields.map(fl=>Array.isArray(fl)?`<div class="fld2">${fl.map(fld).join('')}</div>`:fld(fl)).join('');
+  const isAdv=fl=>Array.isArray(fl)?!!fl[0].adv:!!fl.adv,one=fl=>Array.isArray(fl)?`<div class="fld2">${fl.map(fld).join('')}</div>`:fld(fl);
+  const adv=cfg.fields.filter(isAdv);
+  const body=cfg.fields.filter(fl=>!isAdv(fl)).map(one).join('')+(adv.length?`<details class="adv" ${cfg.advOpen?'open':''}><summary>Дэлгэрэнгүй ▾</summary>${adv.map(one).join('')}</details>`:'');
   openSheet(`<h3>${esc(cfg.title)}</h3>${body}${cfg.extra||''}<div class="row-btns">${cfg.onDelete?'<button class="btn danger ghost" id="fDel">Устгах</button>':''}<span class="sp"></span><button class="btn ghost" onclick="closeSheet()">Болих</button><button class="btn primary" id="fSave">Хадгалах</button></div>`);
   const all=cfg.fields.flat();
   $('#fSave').onclick=()=>{const o={};all.forEach(fl=>{const el=$('#f_'+fl.k);o[fl.k]=fl.type==='check'?el.checked:fl.type==='number'?(el.value===''?null:Number(el.value)):el.value.trim()});
     if(cfg.onSave(o)!==false){save();closeSheet();render()}};
-  if(cfg.onDelete)$('#fDel').onclick=()=>{if(confirm('Устгах уу?')){cfg.onDelete();save();closeSheet();render();toast('Устгалаа')}};
+  if(cfg.onDelete)$('#fDel').onclick=async()=>{if(await askConfirm('Устгах уу?','Буцаах боломжгүй.','Устгах',true)){cfg.onDelete();save();closeSheet();render();toast('Устгалаа')}};
   if(cfg.onOpen)cfg.onOpen();
   if(!cfg.noFocus)setTimeout(()=>{const f=$('#sheetBody input:not([type=checkbox]),#sheetBody textarea');if(f&&!f.value)f.focus()},60);
 }
@@ -41,15 +44,16 @@ function itemForm(id,preset={}){
   let i=id?D.items.find(x=>x.id===id):null;const isNew=!i;
   if((i&&i.appt)||(!i&&preset.appt))return apptForm(id,preset);
   if(!i)i=Object.assign({type:'task',cat:'huviin',title:'',date:'',time:'',remind:15,repeat:'',note:''},preset);
-  openForm({title:isNew?(i.type==='event'?'Шинэ уулзалт':'Шинэ ажил'):'Засах',fields:[
-    {k:'title',l:'Юу?',value:i.title,ph:'Жишээ: Батаатай уулзах'},
-    [{k:'type',l:'Төрөл',type:'select',value:i.type,options:[['task','✅ Ажил'],['event','📅 Уулзалт']]},
-     {k:'cat',l:'Ангилал',type:'select',value:i.cat,options:Object.entries(CATS).map(([k,v])=>[k,v.l])}],
-    [{k:'date',l:'Огноо',type:'date',value:i.date},{k:'time',l:'Цаг',type:'time',value:i.time}],
-    [{k:'remind',l:'Сануулах',type:'select',value:i.remind,options:[[0,'Яг цагт нь'],[5,'5 мин өмнө'],[15,'15 мин өмнө'],[30,'30 мин өмнө'],[60,'1 цаг өмнө'],[1440,'1 өдөр өмнө']]},
-     {k:'repeat',l:'Давтах',type:'select',value:i.repeat||'',options:[['','Давтахгүй'],['day','Өдөр бүр'],['week','7 хоног бүр'],['month','Сар бүр'],['year','Жил бүр']]}],
-    {k:'note',l:'Нэмэлт тэмдэглэл',type:'textarea',rows:3,value:i.note,ph:'Хаана, хэнтэй, юу авч очих…'},
-    {k:'star',l:'⭐ Чухал — жагсаалт, виджетийн хамгийн дээр харагдана',type:'check',value:i.star}],
+  openForm({title:isNew?(i.type==='event'?'Шинэ уулзалт':'Шинэ ажил'):'Засах',advOpen:!isNew,fields:[
+    {k:'title',l:'Юу хийх вэ?',value:i.title,ph:'Жишээ: Тайлан бичих'},
+    {k:'date',l:'Хэзээ',type:'date',value:i.date,chips:true},
+    {k:'star',l:'☆ Чухал — жагсаалт, виджетийн хамгийн дээр',type:'check',value:i.star},
+    [{k:'time',l:'Цаг',type:'time',value:i.time,adv:true},
+     {k:'remind',l:'Сануулах',type:'select',value:i.remind,adv:true,options:[[0,'Яг цагт нь'],[5,'5 мин өмнө'],[15,'15 мин өмнө'],[30,'30 мин өмнө'],[60,'1 цаг өмнө'],[1440,'1 өдөр өмнө']]}],
+    [{k:'type',l:'Төрөл',type:'select',value:i.type,adv:true,options:[['task','Ажил'],['event','Уулзалт']]},
+     {k:'cat',l:'Ангилал',type:'select',value:i.cat,adv:true,options:Object.entries(CATS).map(([k,v])=>[k,v.l])}],
+    {k:'repeat',l:'Давтах',type:'select',value:i.repeat||'',adv:true,options:[['','Давтахгүй'],['day','Өдөр бүр'],['week','7 хоног бүр'],['month','Сар бүр'],['year','Жил бүр']]},
+    {k:'note',l:'Нэмэлт тэмдэглэл',type:'textarea',rows:3,value:i.note,adv:true,ph:'Хаана, хэнтэй, юу авч очих…'}],
     onSave:o=>{if(!o.title){toast('Юу хийхээ бичнэ үү');return false}if(!o.star)delete o.star;else o.star=true;if(!o.star)delete i.star;
       o.remind=Number(o.remind);if(o.repeat&&!o.date)o.date=today();
       if(isNew){D.items.push(Object.assign({id:uid(),created:Date.now()},i,o));}else Object.assign(i,o);
@@ -253,3 +257,22 @@ function openSearch(){
     $('#sRes').innerHTML=r.join('')||'<div class="empty">Олдсонгүй.</div>'};
   setTimeout(()=>el.focus(),60);
 }
+
+// Аппын загвартай баталгаажуулах цонх (confirm()-ийн оронд). Буцаах: Promise<boolean>
+function askConfirm(title,msg,okLabel,danger){return new Promise(res=>{
+  const d=document.createElement('div');d.className='dlg';
+  d.innerHTML=`<div class="dlg-box"><b>${esc(title)}</b>${msg?`<p>${esc(msg)}</p>`:''}<div class="dlg-btns"><button class="btn ghost">Болих</button><button class="btn ${danger?'danger':'primary'}">${esc(okLabel||'Тийм')}</button></div></div>`;
+  const done=v=>{d.remove();res(v)};d.onclick=e=>{if(e.target===d)done(false)};
+  d.querySelectorAll('button')[0].onclick=()=>done(false);d.querySelectorAll('button')[1].onclick=()=>done(true);
+  document.body.appendChild(d);d.querySelectorAll('button')[1].focus()})}
+// Анхны танилцуулга (3 алхам) — шинэ цэсийг танилцуулна
+const INTRO=[['today','Өнөөдөр','Эм, ажил, уулзалт цагийн дарааллаар нэг жагсаалтад. Дугуй дээр дарж «хийсэн» болгоно. Хоцорсон нь улаан ✗.'],
+  ['plan','Төлөвлөгөө','Жагсаалт, 7 хоног, сарын хуанли — өнгөрснийг түүх, ирээдүйг төлөвлөгөө болгож харна.'],
+  ['more','Бүгд нэг дор','Тэмдэглэл, ээлжийн хуваарь, тайлан, илүү цаг, тохиргоо — «Бусад» хэсэгт. Дээд зүүн талын 🔍 нь хайлт.']];
+function showIntro(force){
+  if(!force&&lsGet('mu.intro2'))return;lsSet('mu.intro2',1);let k=0;
+  const d=document.createElement('div');d.className='intro';
+  const IC={today:'<path d="M4 11.5 12 5l8 6.5V20H4z"/><path d="M10 20v-5h4v5"/>',plan:'<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',more:'<circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/>'};
+  const draw=()=>{const [ic,h,p]=INTRO[k];d.innerHTML=`<svg viewBox="0 0 24 24">${IC[ic]}</svg><h2>${h}</h2><p>${p}</p><div class="dots">${INTRO.map((_,j)=>`<i class="${j===k?'on':''}"></i>`).join('')}</div><button class="btn primary" style="width:100%">${k<INTRO.length-1?'Дараах':'Эхлэх'}</button><button class="lnk" style="margin-top:12px">Алгасах</button>`;
+    d.querySelector('.btn').onclick=()=>{if(k<INTRO.length-1){k++;draw()}else d.remove()};d.querySelector('.lnk').onclick=()=>d.remove()};
+  draw();document.body.appendChild(d)}

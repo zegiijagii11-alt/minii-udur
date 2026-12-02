@@ -1,23 +1,26 @@
 /* ===================== Харагдац ===================== */
-let VIEW='home';
-const VIEW_TITLES={hist:'Түүх ба төлөвлөгөө',home:'Миний өдөр',today:'Өнөөдөр',plan:'Төлөвлөгөө',notes:'Тэмдэглэл',money:'Санхүү',life:'Эрүүл & Ахуй'};
+let VIEW='today',_rv=null;
+const VIEW_TITLES={more:'Бусад',hist:'Түүх ба төлөвлөгөө',home:'Миний өдөр',today:'Өнөөдөр',plan:'Төлөвлөгөө',notes:'Тэмдэглэл',money:'Санхүү',life:'Эрүүл & Ахуй'};
 const UI={planDay:null,planWeek:null,planCat:'all',noteQ:'',noteTag:'',month:null,life:'health'};
 function setView(v){VIEW=v;UI.back=null;UI.sec=null;try{localStorage.setItem(KEY+'.view',v)}catch(e){}render();window.scrollTo(0,0)}
 function render(){
   document.documentElement.style.setProperty('--fs',(D.settings.fs||16)+'px');
   const th=D.settings.theme;if(th==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=th;
   applyAccent();
-  if(VIEW==='grp'&&!groups()[UI.grp])VIEW='home';
-  $('#title').textContent=UI.back?UI.subTitle:VIEW==='hist'?'Түүх ба төлөвлөгөө':VIEW==='grp'?groups()[UI.grp].l:VIEW==='ot'?'Илүү цаг':VIEW==='report'?'Тайлан':VIEW==='roster'?'Ээлжийн хуваарь':VIEW==='rt'?'RT exam CT':VIEW==='life'?({health:'Эрүүл мэнд',habits:'Зуршил',home:'Ахуй'})[UI.life]:VIEW_TITLES[VIEW];
+  if(VIEW==='home')VIEW='today'; // хуучин нүүр → Өнөөдөр
+  if(VIEW==='grp'&&!groups()[UI.grp])VIEW='more';
+  const keepY=_rv===VIEW?window.scrollY:null; // дахин зурахад гүйлгэсэн байрлал алдагдахгүй
+  $('#title').textContent=UI.back?UI.subTitle:VIEW==='more'?'Бусад':VIEW==='today'?'Өнөөдөр':VIEW==='hist'?'Түүх ба төлөвлөгөө':VIEW==='grp'?groups()[UI.grp].l:VIEW==='ot'?'Илүү цаг':VIEW==='report'?'Тайлан':VIEW==='roster'?'Ээлжийн хуваарь':VIEW==='rt'?'RT exam CT':VIEW==='life'?({health:'Эрүүл мэнд',habits:'Зуршил',home:'Ахуй'})[UI.life]:VIEW_TITLES[VIEW];
   const inGrp=VIEW==='grp'||!!UI.back;
-  $('#navBtn').innerHTML=`<svg viewBox="0 0 24 24">${inGrp?TILE_ICONS.back:'<path d="M4 7h16M4 12h16M4 17h16"/>'}</svg>`;
-  $('#navBtn').setAttribute('aria-label',inGrp?'Буцах':'Цэс');
-  $('#navBtn').onclick=inGrp?(UI.back?goBack:()=>setView('home')):openMenu;
+  $('#navBtn').innerHTML=`<svg viewBox="0 0 24 24">${inGrp?TILE_ICONS.back:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>'}</svg>`;
+  $('#navBtn').setAttribute('aria-label',inGrp?'Буцах':'Хайх');
+  $('#navBtn').onclick=inGrp?(UI.back?goBack:()=>setView('more')):openSearch;
   const bn=bellItems().length;$('#bellN').textContent=bn>99?'99+':bn;$('#bellN').classList.toggle('hidden',!bn);
-  const navOn=VIEW==='grp'||UI.back?'home':VIEW;
+  const navOn=({today:'today',plan:'plan',hist:'plan',life:'life',money:'money'})[VIEW]||(UI.back==='health'?'life':'more');
   $('.fab').classList.toggle('hidden',(VIEW==='money'&&!UI.sec)||VIEW==='roster'||VIEW==='rt'); // санхүүд өөрийн −/+ товч бий
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===navOn));
-  $('#view').innerHTML=({hist:vHist,home:vHome,grp:vGroup,ot:vOT,report:vReport,roster:vRoster,rt:vRt,today:vToday,plan:vPlan,notes:vNotes,money:vMoney,life:vLife})[VIEW]();
+  $('#view').innerHTML=({more:vMore,hist:vHist,home:vHome,grp:vGroup,ot:vOT,report:vReport,roster:vRoster,rt:vRt,today:vToday,plan:vPlan,notes:vNotes,money:vMoney,life:vLife})[VIEW]();
+  if(keepY!=null)window.scrollTo(0,keepY);_rv=VIEW;
   hydrateImgs($('#view'));if(VIEW==='roster')rosterAfter();if(VIEW==='rt')rtAfter();
   if(VIEW==='notes'){const q=$('#noteQ');if(q&&UI._focusQ){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
 }
@@ -157,7 +160,7 @@ function openSub(i){
   if(s.act)return s.act();
   s.go();UI.back=UI.grp;UI.sec=s.sec||null;UI.subTitle=s.l;render();window.scrollTo(0,0);
 }
-function goBack(){const g=UI.back;UI.grp=g;setView('grp')}
+function goBack(){const g=UI.back;if(g==='more'||!groups()[g]){setView(g==='health'?'life':'more');return}UI.grp=g;setView('grp')}
 function goPlan(cat){UI.planCat=cat;UI.planDay=today();UI.planWeek=weekStart(today());setView('plan')}
 function goLife(sub){UI.life=sub;setView('life')}
 

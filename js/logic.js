@@ -22,19 +22,21 @@ const isOverdue=i=>i.type!=='event'&&!i.repeat&&!i.done&&!!i.date&&i.date<today(
 function itemRow(i,day,opts={}){
   const done=isDone(i,day);const c=CATS[i.cat]||CATS.huviin;
   const overdue=!done&&isOverdue(i);
+  const late=!done&&i.type!=='event'&&!i.appt&&(overdue||day<today()||(day===today()&&!!i.time&&i.time<now().toTimeString().slice(0,5))); // уулзалт хоцордоггүй
   const meta=[`<span class="dot" style="background:${c.c}"></span>${c.l}`];
   if(opts.showDate&&i.date)meta.push(dayLabel(i.date));
   if(i.end)meta.push('дуусах '+i.end);
   if(i.appt){meta.push((APPT[i.appt]||APPT.other).l);if(i.place)meta.push(esc(i.place))}
   else if(i.type==='event')meta.push('уулзалт');
   if(i.repeat)meta.push('↻ давтагдана');
-  if(overdue)meta.push('<span class="tag bad">хоцорсон</span>');
+  if(late)meta.push('<span class="tag bad">✗ хоцорсон</span>');
   if(i.note)meta.push('📎');
-  const st=(done?'st-ok':day<=today()?'st-no':'')+(i.star?' star':'');
+  const st=(done?'st-ok':late?'st-no':'')+(i.star?' star':'');
   return `<div class="row ${st}">
     <input type="checkbox" class="cb" ${done?'checked':''} onchange="toggleItem('${i.id}','${day}')" aria-label="Дууссан">
     ${i.time?`<span class="tm">${i.time}</span>`:''}
-    <div class="main" onclick="itemForm('${i.id}')"><div class="ttl">${i.star?'⭐ ':''}${i.appt?(APPT[i.appt]||APPT.other).i+' ':''}${esc(i.title)}</div><div class="meta">${meta.join(' · ')}</div></div>
+    <div class="main" onclick="itemForm('${i.id}')"><div class="ttl">${i.star?'⭐ ':''}${i.appt&&!opts.kind?(APPT[i.appt]||APPT.other).i+' ':''}${esc(i.title)}</div><div class="meta">${meta.join(' · ')}</div></div>
+    ${opts.kind?`<span class="kind${i.appt?' ap':i.type==='event'?' ev':''}">${i.appt?'Эмчийн цаг':i.type==='event'?'Уулзалт':'Ажил'}</span>`:''}
   </div>`;
 }
 /* ===================== Эм: давтамж, хэдэн хоног, давтан сануулга ===================== */
@@ -62,7 +64,7 @@ function undoneBody(L){return L.length+' ажил үлдсэн: '+L.slice(0,3).m
 function movableTasks(day){return D.items.filter(i=>i.type!=='event'&&!i.appt&&!i.repeat&&!i.done&&i.date&&i.date<=day)}
 function moveUndone(day){const L=movableTasks(day),to=addDays(day,1);L.forEach(i=>{i.date=to});return L.length}
 function moveUndoneUI(){const t=today(),n=movableTasks(t).length;if(!n)return toast('Шилжүүлэх ажил алга');
-  if(!confirm(n+' ажлыг маргааш руу шилжүүлэх үү?'))return;moveUndone(t);save();render();toast('✓ '+n+' ажлыг маргааш руу шилжүүллээ')}
+  askConfirm(n+' ажлыг маргааш руу шилжүүлэх үү?','Өнөөдрийн болон хоцорсон, хийгдээгүй ажлууд.','Шилжүүлэх').then(ok=>{if(!ok)return;moveUndone(t);save();render();toast('✓ '+n+' ажлыг маргааш руу шилжүүллээ')})}
 const byStar=(a,b)=>(b.star?1:0)-(a.star?1:0);
 
 /* ===================== Долоо хоногийн дүн (Ням гарагийн 19:00) ===================== */

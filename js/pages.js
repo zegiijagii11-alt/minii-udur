@@ -6,28 +6,13 @@ function vToday(){
   const overdue=D.items.filter(i=>isOverdue(i)).sort((a,b)=>a.date.localeCompare(b.date));
   const undated=D.items.filter(i=>!i.date&&!i.done);
   const tomorrow=D.items.filter(i=>occurs(i,addDays(t,1))).sort(byTime);
-  let out=`<button class="quickbar" onclick="openQuick()"><b>＋</b> Юу хийх вэ? “маргааш 10-д уулзалт”, “хоол 12000”…</button>`;
+  const hh=now().getHours(),greet=hh<5?'Сайхан амраарай':hh<12?'Өглөөний мэнд':hh<18?'Өдрийн мэнд':'Оройн мэнд';
+  let out=`<div class="greet">${greet}${D.settings.name?', '+esc(D.settings.name):''} · ${longDate(t)}</div>`;
+  out+=`<button class="quickbar" onclick="openQuick()"><b>＋</b> “маргааш 10-д эмчид очих”, “хоол 12000”…</button>`;
   out+=todaySummary(t);
+  out+=todayList(t,undated);
+  if(typeof reportMini==='function')out+=reportMini();
 
-  const allTasks=[...overdue,...tasks].sort(byStar);
-  if(!timed.length&&!allTasks.length){
-    out+=`<div class="card"><h2>Өнөөдөр</h2><div class="empty">Төлөвлөсөн зүйл алга — чөлөөтэй өдөр.</div>${undated.length?`<details><summary>Хугацаагүй ажил (${undated.length})</summary>${undated.map(i=>itemRow(i,t)).join('')}</details>`:''}</div>`;
-  } else {
-    if(timed.length)out+=`<div class="card"><h2>Хуваарь<span class="sp"></span><button class="lnk" onclick="itemForm(null,{type:'event',date:today()})">+ нэмэх</button></h2>${timed.map(i=>itemRow(i,t)).join('')}</div>`;
-    out+=`<div class="card" id="todayTasks"><h2>Хийх ажил<span class="sp"></span>${movableTasks(t).length?'<button class="lnk" onclick="moveUndoneUI()">→ Маргааш</button>&nbsp;&nbsp;':''}<button class="lnk" onclick="itemForm(null,{date:today()})">+ нэмэх</button></h2>`;
-    out+=allTasks.length?allTasks.map(i=>itemRow(i,occurs(i,t)?t:i.date,{showDate:i.date!==t})).join(''):`<div class="empty">Өнөөдөрт ажил алга.</div>`;
-    if(undated.length)out+=`<details><summary>Хугацаагүй ажил (${undated.length})</summary>${undated.map(i=>itemRow(i,t)).join('')}</details>`;
-    out+=`</div>`;
-  }
-
-  // Эм
-  if(medDoses(t).length){
-    const log=D.medLog[t]||{};const doses=[];
-    medDoses(t).forEach(({m,x})=>doses.push({m,tm:x}));
-    const taken=doses.filter(x=>log[x.m.id+'@'+x.tm]).length;
-    out+=`<div class="card"><h2>Эм<span class="sp"></span><span class="tag ${taken===doses.length?'ok':''}">${taken}/${doses.length}</span></h2>`+
-      doses.map(x=>{const k=x.m.id+'@'+x.tm;return `<div class="row ${log[k]?'st-ok':'st-no'}"><input type="checkbox" class="cb" ${log[k]?'checked':''} onchange="toggleMed('${k}')"><span class="tm">${x.tm}</span><div class="main"><div class="ttl">${esc(x.m.name)}</div><div class="meta">${[esc(x.m.dose||''),medTodayTxt(x.m,t),medCourse(x.m,t)].filter(Boolean).join(' · ')}</div></div></div>`}).join('')+`</div>`;
-  }
   // Зуршил + ус
   if(D.habits.length){
     const log=D.habitLog[t]||{};
@@ -105,6 +90,11 @@ function weekCard(){
 /* ---------- Төлөвлөгөө ---------- */
 function weekStart(s){const d=parseD(s);const k=(d.getDay()+6)%7;return addDays(s,-k)}
 function vPlan(){
+  const seg=`<div class="seg" style="margin-bottom:10px"><button class="${UI.planMode!=='cal'?'on':''}" onclick="UI.planMode='list';render()">Жагсаалт</button><button class="${UI.planMode==='cal'?'on':''}" onclick="UI.planMode='cal';render()">Хуанли ба түүх</button></div>`;
+  if(UI.planMode==='cal')return seg+vHist();
+  return seg+vPlanList();
+}
+function vPlanList(){
   const t=today();UI.planDay=UI.planDay||t;UI.planWeek=UI.planWeek||weekStart(UI.planDay);
   const f=i=>UI.planCat==='all'||i.cat===UI.planCat;
   const items=D.items.filter(f);
@@ -401,8 +391,9 @@ function todaySummary(t){
   const tk=D.items.filter(i=>i.type!=='event'&&!i.appt&&occurs(i,t)),tkDone=tk.filter(i=>isDone(i,t)).length;
   const ev=D.items.filter(i=>(i.type==='event'||i.appt)&&occurs(i,t)&&!isDone(i,t)).length;
   const w=D.water[t]||0,g=D.settings.waterGoal||8;
-  const cell=(lab,val,ok,fn)=>`<button class="stat" style="border:0;text-align:left;cursor:pointer" onclick="${fn}"><small>${lab}</small><b style="color:${ok===null?'inherit':ok?'var(--ok)':'var(--bad)'}">${val}</b></button>`;
-  return `<div class="card"><h2>Өнөөдрийн хураангуй</h2><div class="stats" style="grid-template-columns:repeat(4,1fr)">
+  const SV={'💊 Эм':H_SVG.meds,'✅ Ажил':'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 12l3 3 5-6"/>','📅 Уулзалт':'<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>','💧 Ус':H_SVG.water};
+  const cell=(lab,val,ok,fn)=>`<button class="sumc" onclick="${fn}"><svg viewBox="0 0 24 24" class="cico">${SV[lab]||''}</svg><b style="color:${ok===null?'inherit':ok?'var(--ok)':'var(--bad)'}">${val}</b><small>${lab.replace(/^\S+ /,'')}</small></button>`;
+  return `<div class="card"><div class="sumg">
     ${cell('💊 Эм',md.tot?md.tk+'/'+md.tot:'—',md.tot?md.tk===md.tot:null,'medsSheet()')}
     ${cell('✅ Ажил',tk.length?tkDone+'/'+tk.length:'—',tk.length?tkDone===tk.length:null,"var e=document.getElementById('todayTasks');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})")}
     ${cell('📅 Уулзалт',ev||'—',null,"setView('plan')")}
@@ -500,3 +491,32 @@ function journalSheet(q){
       ${j.good?`<div style="white-space:pre-wrap;margin-top:3px">${esc(j.good)}</div>`:''}
       ${j.top?`<div class="meta">Маргаашийн чухал ажил: ${esc(j.top)}</div>`:''}</div></div>`}).join(''):'<div class="empty">Тэмдэглэл алга. Орой бүр 21:00-д «Оройн 2 минут» сануулга ирнэ.</div>'}
     <div class="row-btns"><span class="sp"></span><button class="btn primary" onclick="closeSheet()">Хаах</button></div>`)}
+
+// Өнөөдөр: эм, ажил, уулзалт — цагийн дарааллаар нэг жагсаалт (хоцорсон нь улаан ✗)
+function medRow(m,x,t,log,nowHM){const k=m.id+'@'+x,ok=!!log[k],late=!ok&&x<nowHM;
+  return `<div class="row ${ok?'st-ok':late?'st-no':''}"><input type="checkbox" class="cb" ${ok?'checked':''} onchange="toggleMed('${k}')" aria-label="Уусан"><span class="tm">${x}</span><div class="main" onclick="medsSheet()"><div class="ttl">${esc(m.name)}</div><div class="meta">${[esc(m.dose||''),medTodayTxt(m,t),medCourse(m,t)].filter(Boolean).join(' · ')}${late?' · <span class="tag bad">✗ хоцорсон</span>':''}</div></div><span class="kind med">Эм</span></div>`}
+function todayList(t,undated){
+  const nowHM=now().toTimeString().slice(0,5),log=D.medLog[t]||{},R=[];
+  D.items.filter(i=>i.time&&occurs(i,t)).forEach(i=>R.push({o:i.time+'1',h:itemRow(i,t,{kind:true})}));
+  medDoses(t).forEach(({m,x})=>R.push({o:x+'0',h:medRow(m,x,t,log,nowHM)}));
+  const overdue=D.items.filter(i=>isOverdue(i)).sort((a,b)=>a.date.localeCompare(b.date));
+  [...overdue,...D.items.filter(i=>!i.time&&occurs(i,t))].sort(byStar).forEach(i=>R.push({o:'99:9'+(i.star?'0':'1'),h:itemRow(i,occurs(i,t)?t:i.date,{showDate:i.date!==t,kind:true})}));
+  R.sort((a,b)=>a.o<b.o?-1:a.o>b.o?1:0);
+  return `<div class="card" id="todayTasks"><h2>Өнөөдөр<span class="sp"></span>${movableTasks(t).length?'<button class="lnk" onclick="moveUndoneUI()">→ Маргааш</button>&nbsp;&nbsp;':''}<button class="lnk" onclick="itemForm(null,{date:today()})">+ нэмэх</button></h2>
+    ${R.length?R.map(x=>x.h).join(''):'<div class="empty">Төлөвлөсөн зүйл алга — чөлөөтэй өдөр. «＋» дарж нэмээрэй.</div>'}
+    ${undated&&undated.length?`<details><summary>Хугацаагүй ажил (${undated.length})</summary>${undated.map(i=>itemRow(i,t)).join('')}</details>`:''}</div>`;
+}
+/* ---------- Бусад: бүх боломж нэг дор ---------- */
+function vMore(){
+  const T=(ic,l,s,fn,n)=>`<button class="mtile" onclick="${fn}"><svg viewBox="0 0 24 24">${TILE_ICONS[ic]||TILE_ICONS.today}</svg><span><b>${l}</b>${s?`<small>${s}</small>`:''}</span>${n?`<i class="badge">${n}</i>`:''}</button>`;
+  const sec=(h,b)=>`<div class="msec">${h}</div><div class="mgrid">${b}</div>`;
+  const t=today(),hab=D.habits.filter(h=>!(D.habitLog[t]||{})[h.id]).length,shop=D.shopping.filter(x=>!x.done).length,ch=D.chores.filter(c=>choreDays(c)<=0).length;
+  return sec('Тэмдэглэл',T('notes','Тэмдэглэл','Санаа, зураг, жор',"setView('notes')")+T('notes','Оройн 2 минут','Өдөр бүрийн тэмдэглэл','journalSheet()'))
+    +sec('Ажил',(rosterOn()?T('link','Ээлжийн хуваарь','Сарын ээлж','openRoster()')+T('scan','RT exam CT','Хүснэгт харах','openRt()'):'')
+      +T('scan','Тайлан','Өрөө тус бүрийн тоо',"UI.repDay=null;setView('report')",reportMissing()||'')+T('clock','Илүү цаг','Сарын нийт цаг',"UI.otMonth=null;setView('ot')"))
+    +sec('Ахуй',T('habits','Зуршил','Өдөр бүрийн дадал',"goLife('habits')",hab)+T('cart','Худалдан авах','Дэлгүүрийн жагсаалт',"UI.life='home';UI.sec='shop';UI.back='more';UI.subTitle='Худалдан авах';setView('life')",shop)
+      +T('broom','Гэрийн ажил','Цэвэрлэгээ г.м.',"UI.life='home';UI.sec='chores';UI.back='more';UI.subTitle='Гэрийн ажил';setView('life')",ch)+T('today','Долоо хоногийн дүн','Ням гараг бүр','weekSheet()'))
+    +sec('Апп',T('search','Хайх','Бүх зүйлээс хайх','openSearch()')+T('settings','Тохиргоо','Ерөнхий · Сануулга · Ажлын хүснэгт','openSettings()')
+      +T('backup','Нөөц хуулбар','Файлаар хадгалах','exportBackup()')+T('today','Танилцуулга','Аппыг хэрхэн ашиглах','showIntro(true)'))
+    +(fbUser?`<div style="text-align:center;margin:14px 0"><button class="lnk" onclick="logout()">Гарах (${esc(fbUser.email||'')})</button></div>`:'');
+}
