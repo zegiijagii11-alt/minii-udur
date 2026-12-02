@@ -15,8 +15,11 @@ public class WidgetBridgePlugin extends Plugin {
     public void update(PluginCall call) {
         String json = call.getString("json", "{}");
         Context c = getContext();
-        c.getSharedPreferences(TodayWidget.PREFS, Context.MODE_PRIVATE).edit().putString("data", json).apply();
+        boolean lock = false;
+        try { lock = new org.json.JSONObject(json).optBoolean("lock", false); } catch (Exception e) { }
+        c.getSharedPreferences(TodayWidget.PREFS, Context.MODE_PRIVATE).edit().putString("data", json).putBoolean("lock", lock).apply();
         TodayWidget.refreshAll(c);
+        TodayNote.refresh(c); // түгжээтэй дэлгэцийн хураангуй
         call.resolve();
     }
 

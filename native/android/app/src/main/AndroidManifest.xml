@@ -28,6 +28,14 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/today_widget_info" />
         </receiver>
         <service android:name=".TodayWidgetService" android:permission="android.permission.BIND_REMOTEVIEWS" android:exported="false" />
+        <!-- Түгжээтэй дэлгэцийн хураангуй: 30 мин тутам, утас асах / апп шинэчлэгдэхэд дахин тавина -->
+        <receiver android:name=".TodayNote" android:exported="false">
+            <intent-filter>
+                <action android:name="io.github.zegiijagii11alt.miniiudur.TODAY_TICK" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <provider
             android:name="androidx.core.content.FileProvider"
@@ -41,4 +49,5 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 </manifest>

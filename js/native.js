@@ -30,7 +30,7 @@
       head:'Өнөөдөр · '+day.slice(5).replace('-','/')+(mt?' · 💊 '+mk+'/'+mt:'')+(tt?' · ✅ '+tk+'/'+tt:''), // хуучин APK-д
       items:L.map(({tm,t,s})=>({tm,t,s}))};
   }
-  async function widgetPush(){const days={},t=today();[0,1,2].forEach(k=>{const d=addDays(t,k);days[d]=widgetDay(d)});await WG.update({json:JSON.stringify({days})})}
+  async function widgetPush(){const days={},t=today();[0,1,2].forEach(k=>{const d=addDays(t,k);days[d]=widgetDay(d)});await WG.update({json:JSON.stringify({days,lock:D.settings.lockNote!==false})})}
   // Бүх сануулгын жагсаалтыг одоогийн мэдээллээс бүтээнэ
   function build(){
     const nowMs=Date.now()+5000,t=today(),L=[];const add=(at,title,body,extra,med)=>{if(at>nowMs)L.push({at,title,body,extra,med})};
