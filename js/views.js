@@ -129,10 +129,10 @@ function vHome(){
   const G=orderedGroups();const E=UI.tileEdit;
   return `<div class="homehead"><div class="hello">${greet}${D.settings.name?', '+esc(D.settings.name):''}</div><div class="sub">${longDate(today())}</div></div>
     ${E?`<div class="edit-bar"><span style="flex:1">${UI.tilePick?'Одоо солих хавтангаа дарна уу':'Байрыг нь солих хавтан дээр дарна уу'}</span><button class="lnk" onclick="tileReset()">Анхны байдал</button><button class="btn primary sm" onclick="tileEdit(false)">Болсон</button></div>`:''}
-    <div class="tiles${E?' edit':''}">${G.map(([k,g],idx,arr)=>`<button class="tile${idx===arr.length-1&&arr.length%2?' wide':''}${UI.tilePick===k?' pick':''}" onclick="tileTap('${k}')"><svg viewBox="0 0 24 24">${TILE_ICONS[g.ic]}</svg>${badge(sumN(g))}<span>${g.l}</span></button>`).join('')}</div>${E?'':`<div style="text-align:right;margin:-6px 2px 10px"><button class="lnk" onclick="tileEdit(true)">⇅ Дараалал засах</button></div>`}`+reportMini()+(h>=17||D.journal[today()]?journalCard(today()):'')+homeTodo();
+    <div class="tiles mini${E?' edit':''}">${G.map(([k,g],idx,arr)=>`<button class="tile${UI.tilePick===k?' pick':''}" onclick="tileTap('${k}')"><svg viewBox="0 0 24 24">${TILE_ICONS[g.ic]}</svg>${badge(sumN(g))}<span>${g.l}</span></button>`).join('')}</div>`+homeTodo()+reportMini()+(E?'':`<div style="text-align:center;margin:4px 0 10px"><button class="lnk" onclick="tileEdit(true)">⇅ Цэсний дараалал засах</button></div>`);
 }
-// Оройн сануулга дээр дарахад: нүүр хуудас → тэмдэглэлийн талбар
-function goJournal(){if(!$('#sheet').classList.contains('hidden'))closeSheet();if(VIEW!=='home')setView('home');else render();
+// Оройн сануулга дээр дарахад: Өнөөдөр хуудас → тэмдэглэлийн талбар (нүүрэнд харуулахгүй)
+function goJournal(){if(!$('#sheet').classList.contains('hidden'))closeSheet();if(VIEW!=='today')setView('today');else render();
   setTimeout(()=>{const g=$('#jGood');if(g){g.scrollIntoView({block:'center'});g.focus()}},150)}
 // Нүүрний доод хэсэг: өнөөдөр хийх ажлын жагсаалт
 function homeTodo(){
