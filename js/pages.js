@@ -407,7 +407,12 @@ function stepsCard(){
   const nat=window.NativeApp&&NativeApp.isNative,has=Object.keys(S).length;
   if(!has&&!nat)return '';
   const bars=days.map(d=>{const v=S[d]||0,h=Math.round(56*v/mx);return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:3px"><div style="width:70%;height:56px;display:flex;align-items:flex-end"><div style="width:100%;height:${Math.max(h,2)}px;border-radius:4px;background:${v>=g?'var(--ok)':'color-mix(in srgb,var(--pri) 55%,transparent)'}"></div></div><small style="font-size:.7rem;color:var(--muted)">${['Ня','Да','Мя','Лх','Пү','Ба','Бя'][parseD(d).getDay()]}</small></div>`}).join('');
-  const note=D.settings.stepsNA?'Энэ утсанд алхам тоологч алга.':D.settings.stepsOff?'<button class="lnk" onclick="stepsAsk()">Алхам тоолох зөвшөөрөл өгөх →</button>':!has?'Алхам тоолж эхэллээ — хэсэг алхсаны дараа энд гарна.':'';
+  const st=lsGet('mu.stepsSt')||{};
+  const hcBtn=t=>`<button class="lnk" onclick="hcAsk()">${t} →</button>`;
+  const src=st.src==='hc'?'Samsung Health-ээс (Health Connect)'+(n?'':' · алхам гарахгүй бол Samsung Health → Тохиргоо → Health Connect-д алхмыг зөвшөөрнө үү')
+    :st.hc===3?(st.err?hcBtn('Health Connect-оос уншиж чадсангүй — дахин холбох'):hcBtn('Samsung Health-тэй адил тоолох'))
+    :st.hc===2?hcBtn('Health Connect суулгаж Samsung Health-тэй адил тоолох'):'';
+  const note=D.settings.stepsNA&&!src?'Энэ утсанд алхам тоологч алга.':D.settings.stepsOff&&!src?'<button class="lnk" onclick="stepsAsk()">Алхам тоолох зөвшөөрөл өгөх →</button>':[(!has&&st.src!=='hc'?'Алхам тоолж эхэллээ — хэсэг алхсаны дараа энд гарна.':''),src].filter(Boolean).join('<br>');
   return `<div class="card"><h2>👣 Алхам<span class="sp"></span><span class="tag ${n>=g?'ok':''}">${n.toLocaleString('en-US')} / ${g.toLocaleString('en-US')}</span></h2>
     <div class="small">${km} км${n>=g?' · 🎉 Өдрийн зорилгоо биелүүллээ':''}</div>
     <div style="height:6px;border-radius:3px;background:var(--line);margin:8px 0;overflow:hidden"><div style="height:100%;width:${Math.min(100,Math.round(100*n/g))}%;background:var(--ok)"></div></div>

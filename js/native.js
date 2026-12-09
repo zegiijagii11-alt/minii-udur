@@ -29,20 +29,30 @@
     return {day:WDF[parseD(day).getDay()],date:day.slice(5).replace('-','/'),med:mt?mk+'/'+mt:'',task:tt?tk+'/'+tt:'',pct,sum,
       title:'Өнөөдөр · '+day.slice(5).replace('-','/')+' '+wd,items:L.map(({tm,t,s,k,star})=>({tm,t,s,k,star}))};
   }
-  // ---- Алхам: утасны алхам тоологч (Android талд 30 мин тутам тоолно) ----
+  // ---- Алхам: Health Connect (Samsung Health-тэй адил тоо) эсвэл утасны алхам тоологч ----
+  // Төлөв нь зөвхөн энэ утсанд (localStorage mu.stepsSt): {src:'hc'|'sensor', hc:3|2|1, err, denied}
+  function stepsApply(r){
+    if(!r)return;
+    const st={src:r.src||'sensor',hc:r.hc||1,err:!!r.hcErr,denied:!!r.denied};lsSet('mu.stepsSt',st);
+    if(r.available===undefined)return;            // зөвхөн hcConnect-ийн хариу (Play Store нээсэн г.м.)
+    if(!r.available){D.settings.stepsNA=true;return}
+    if(!r.permitted){D.settings.stepsOff=true;return}
+    delete D.settings.stepsOff;delete D.settings.stepsNA;
+    const h=JSON.parse(r.hist||'{}');let ch=false;D.steps=D.steps||{};
+    Object.entries(h).forEach(([d,n])=>{n=+n||0;
+      if(st.src==='hc'?n!==(D.steps[d]||0):n>(D.steps[d]||0)){D.steps[d]=n;ch=true}}); // HC = зөв тоо (дарна); мэдрэгч = их нь
+    if(ch){save();scheduleRender()}
+  }
   async function stepsSync(){
     try{
       const first=!lsGet('mu.stepsAsked');if(first)lsSet('mu.stepsAsked',1);
-      const r=first?await WG.stepsPermission():await WG.steps();
-      if(!r||!r.available){D.settings.stepsNA=true;return}
-      if(!r.permitted){D.settings.stepsOff=true;return}
-      delete D.settings.stepsOff;delete D.settings.stepsNA;
-      const h=JSON.parse(r.hist||'{}');let ch=false;D.steps=D.steps||{};
-      Object.entries(h).forEach(([d,n])=>{n=+n||0;if(n>(D.steps[d]||0)){D.steps[d]=n;ch=true}}); // их нь зөв (өөр утсан дээр тоолсныг дарахгүй)
-      if(ch){save();scheduleRender()}
+      let r=first?await WG.stepsPermission():await WG.steps();
+      if(r&&r.hc===3&&r.src!=='hc'&&!lsGet('mu.hcAsked')){lsSet('mu.hcAsked',1);try{r=await WG.hcConnect()}catch(e){}}
+      stepsApply(r);
     }catch(e){}
   }
   window.stepsAsk=async()=>{lsSet('mu.stepsAsked',null);await stepsSync();render()};
+  window.hcAsk=async()=>{try{stepsApply(await WG.hcConnect())}catch(e){toast&&toast('Энэ апп хувилбарт Health Connect алга — шинэ APK суулгана уу')}render()};
   async function widgetPush(){const days={},t=today();[0,1,2].forEach(k=>{const d=addDays(t,k);days[d]=widgetDay(d)});await WG.update({json:JSON.stringify({days,lock:D.settings.lockNote!==false})})}
   // Бүх сануулгын жагсаалтыг одоогийн мэдээллээс бүтээнэ
   function build(){

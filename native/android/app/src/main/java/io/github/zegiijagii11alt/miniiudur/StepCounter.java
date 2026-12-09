@@ -83,6 +83,23 @@ public class StepCounter {
         p.edit().putLong("last", counter).putString("day", day).putLong("acc", acc).putString("hist", hist.toString()).apply();
     }
 
+    /** Health Connect-ийн өдөр бүрийн дүнгээр түүхийг дарж бичнэ (тэдгээр нь зөв). Өнөөдрийн тоо = HC-ийн тоо, дараагийн
+     *  мэдрэгчийн нэмэгдэл түүн дээр түр нэмэгдэж, дараагийн HC уншилтаар засагдана. */
+    static synchronized void putHc(Context c, JSONObject days) {
+        SharedPreferences p = c.getSharedPreferences(P, Context.MODE_PRIVATE);
+        String day = TodayWidget.todayKey();
+        JSONObject hist;
+        try { hist = new JSONObject(p.getString("hist", "{}")); } catch (Exception e) { hist = new JSONObject(); }
+        for (Iterator<String> it = days.keys(); it.hasNext(); ) {
+            String k = it.next();
+            try { hist.put(k, days.getLong(k)); } catch (Exception e) { }
+        }
+        long acc = days.optLong(day, hist.optLong(day, 0));
+        try { hist.put(day, acc); } catch (Exception e) { }
+        p.edit().putString("day", day).putLong("acc", acc).putString("hist", hist.toString())
+            .putLong("hcAt", System.currentTimeMillis()).apply();
+    }
+
     static long today(Context c) {
         SharedPreferences p = c.getSharedPreferences(P, Context.MODE_PRIVATE);
         return TodayWidget.todayKey().equals(p.getString("day", "")) ? p.getLong("acc", 0) : 0;

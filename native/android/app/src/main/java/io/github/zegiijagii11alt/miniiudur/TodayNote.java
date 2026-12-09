@@ -28,7 +28,10 @@ public class TodayNote extends BroadcastReceiver {
     public void onReceive(Context c, Intent i) {
         final PendingResult pr = goAsync();
         StepCounter.sample(c, () -> {           // алхам уншаад дараа нь хураангуй, виджетийг шинэчилнэ
-            try { refresh(c); TodayWidget.refreshAll(c); } finally { pr.finish(); }
+            Runnable fin = () -> { try { refresh(c); TodayWidget.refreshAll(c); } finally { pr.finish(); } };
+            // Health Connect холбогдсон бол түүнээс зөв тоог уншина (арын уншилтын зөвшөөрөлгүй бол алдаа өгч мэдрэгчийн тоо үлдэнэ)
+            if (HealthSteps.on(c)) HealthSteps.read(c, 2, r -> fin.run());
+            else fin.run();
         });
     }
 
