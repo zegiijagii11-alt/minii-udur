@@ -8,6 +8,7 @@ function vToday(){
   const tomorrow=D.items.filter(i=>occurs(i,addDays(t,1))).sort(byTime);
   const hh=now().getHours(),greet=hh<5?'Сайхан амраарай':hh<12?'Өглөөний мэнд':hh<18?'Өдрийн мэнд':'Оройн мэнд';
   let out=`<div class="greet">${greet}${D.settings.name?', '+esc(D.settings.name):''} · ${longDate(t)}</div>`;
+  if(typeof wxCard==='function')out+=wxCard();
   out+=`<button class="quickbar" onclick="openQuick()"><b>＋</b> “маргааш 10-д эмчид очих”, “хоол 12000”…</button>`;
   out+=todaySummary(t);
   out+=todayList(t,undated);
