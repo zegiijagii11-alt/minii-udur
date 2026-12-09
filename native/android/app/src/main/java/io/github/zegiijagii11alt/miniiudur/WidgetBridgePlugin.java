@@ -29,6 +29,7 @@ public class WidgetBridgePlugin extends Plugin {
         c.getSharedPreferences(TodayWidget.PREFS, Context.MODE_PRIVATE).edit().putString("data", json).putBoolean("lock", lock).apply();
         TodayWidget.refreshAll(c);
         TodayNote.refresh(c); // түгжээтэй дэлгэцийн хураангуй
+        Weather.fetchAsync(c); // цаг агаар хуучирсан бол татаад дахин шинэчилнэ
         call.resolve();
     }
 

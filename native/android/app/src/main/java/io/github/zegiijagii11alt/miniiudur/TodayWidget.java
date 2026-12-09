@@ -61,6 +61,10 @@ public class TodayWidget extends AppWidgetProvider {
             rv.setProgressBar(R.id.wProg, 100, 0, false);
         }
         rv.setTextViewText(R.id.wStepV, steps);
+        String wx = Weather.shortLine(c), tip = Weather.tip(c);   // Улаанбаатарын цаг агаар
+        rv.setTextViewText(R.id.wWx, wx);
+        rv.setTextViewText(R.id.wWxTip, tip);
+        rv.setViewVisibility(R.id.wWxTip, tip.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
         Intent svc = new Intent(c, TodayWidgetService.class);
         svc.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id);
         svc.setData(Uri.parse("miniiudur://widget/" + id));

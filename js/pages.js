@@ -13,6 +13,7 @@ function vToday(){
   out+=todaySummary(t);
   out+=todayList(t,undated);
   if(typeof reportMini==='function')out+=reportMini();
+  if(typeof wordCard==='function')out+=wordCard();
 
   // Зуршил + ус
   if(D.habits.length){

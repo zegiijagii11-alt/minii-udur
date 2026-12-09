@@ -30,8 +30,10 @@ public class TodayNote extends BroadcastReceiver {
         StepCounter.sample(c, () -> {           // алхам уншаад дараа нь хураангуй, виджетийг шинэчилнэ
             Runnable fin = () -> { try { refresh(c); TodayWidget.refreshAll(c); } finally { pr.finish(); } };
             // Health Connect холбогдсон бол түүнээс зөв тоог уншина (арын уншилтын зөвшөөрөлгүй бол алдаа өгч мэдрэгчийн тоо үлдэнэ)
-            if (HealthSteps.on(c)) HealthSteps.read(c, 2, r -> fin.run());
-            else fin.run();
+            // дараа нь цаг агаар (сүлжээ — арын thread)
+            Runnable wx = () -> new Thread(() -> { Weather.fetch(c); fin.run(); }).start();
+            if (HealthSteps.on(c)) HealthSteps.read(c, 2, r -> wx.run());
+            else wx.run();
         });
     }
 
@@ -62,6 +64,8 @@ public class TodayNote extends BroadcastReceiver {
             int pct = d.optInt("pct", -1);
             title = "Өнөөдөр · " + sum + (pct >= 0 ? "  · " + pct + "%" : "");
             if (StepCounter.on(c)) title += "  · 👣 " + StepCounter.fmt(StepCounter.today(c));
+            String wx = Weather.shortLine(c);
+            if (!wx.isEmpty()) title += "  · " + wx;
             String next = null, late = null, untimed = null;
             JSONArray a = d.optJSONArray("items");
             int left = 0;
@@ -89,6 +93,8 @@ public class TodayNote extends BroadcastReceiver {
             else text = "🎉 Өнөөдрийн бүх зүйл хийгдсэн";
             if (late != null && next != null) text += "   ⚠ хоцорсон байна";
             if (left == 0 && big.length() == 0) big.append(text);
+            String tip = Weather.tip(c);
+            if (!tip.isEmpty()) big.insert(0, "🌡 " + tip + '\n');
         }
 
         Intent open = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
