@@ -31,7 +31,7 @@ public class TodayNote extends BroadcastReceiver {
             Runnable fin = () -> { try { refresh(c); TodayWidget.refreshAll(c); } finally { pr.finish(); } };
             // Health Connect холбогдсон бол түүнээс зөв тоог уншина (арын уншилтын зөвшөөрөлгүй бол алдаа өгч мэдрэгчийн тоо үлдэнэ)
             // дараа нь цаг агаар (сүлжээ — арын thread)
-            Runnable wx = () -> new Thread(() -> { Weather.fetch(c); fin.run(); }).start();
+            Runnable wx = () -> new Thread(() -> { Weather.fetch(c); try { SleepTracker.update(c); } catch (Exception e) { } fin.run(); }).start();
             if (HealthSteps.on(c)) HealthSteps.read(c, 2, r -> wx.run());
             else wx.run();
         });

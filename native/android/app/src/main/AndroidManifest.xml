@@ -63,6 +63,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <!-- Нойр: дэлгэц асч/унтарсан цаг (хэрэглэгч Тохиргоо → Ашиглалтын мэдээлэлд хандах хэсэгт асаана) -->
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.health.READ_STEPS" />
     <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND" />
     <uses-sdk tools:overrideLibrary="androidx.health.connect.client" />

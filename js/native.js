@@ -27,7 +27,7 @@
     const sum=[mt?'💊 '+mk+'/'+mt:'',tt?'✅ '+tk+'/'+tt:'',ev?'📅 '+ev:''].filter(Boolean).join('    ')||'Төлөвлөсөн зүйл алга';
     const tot=mt+tt,pct=tot?Math.round(100*(mk+tk)/tot):-1;
     return {day:WDF[parseD(day).getDay()],date:day.slice(5).replace('-','/'),med:mt?mk+'/'+mt:'',task:tt?tk+'/'+tt:'',pct,sum,
-      title:'Өнөөдөр · '+day.slice(5).replace('-','/')+' '+wd,items:L.map(({tm,t,s,k,star})=>({tm,t,s,k,star}))};
+      title:'Өнөөдөр · '+day.slice(5).replace('-','/')+' '+wd,word:!D.settings.wordOff&&typeof wordToday==='function'?wordToday(day):null,items:L.map(({tm,t,s,k,star})=>({tm,t,s,k,star}))};
   }
   // ---- Алхам: Health Connect (Samsung Health-тэй адил тоо) эсвэл утасны алхам тоологч ----
   // Төлөв нь зөвхөн энэ утсанд (localStorage mu.stepsSt): {src:'hc'|'sensor', hc:3|2|1, err, denied}
@@ -51,6 +51,14 @@
       stepsApply(r);
     }catch(e){}
   }
+  // ---- Нойр: 22:00–06:30 дэлгэц унтарснаас асах хүртэл (Android «Ашиглалтын мэдээлэл»). Төлөв энэ утсанд: mu.sleepSt ----
+  async function sleepSync(){
+    try{const r=await WG.sleep();if(!r)return;lsSet('mu.sleepSt',{av:!!r.available,ok:!!r.permitted});
+      const h=JSON.parse(r.hist||'{}');let ch=false;D.sleep=D.sleep||{};
+      Object.entries(h).forEach(([d,n])=>{if(JSON.stringify(D.sleep[d])!==JSON.stringify(n)){D.sleep[d]=n;ch=true}});
+      if(ch)save();scheduleRender()}catch(e){}
+  }
+  window.sleepAsk=async()=>{try{await WG.sleepPermission()}catch(e){toast&&toast('Энэ апп хувилбарт нойр хэмжих алга — шинэ APK суулгана уу')}};
   window.stepsAsk=async()=>{lsSet('mu.stepsAsked',null);await stepsSync();render()};
   window.hcAsk=async()=>{try{stepsApply(await WG.hcConnect())}catch(e){toast&&toast('Энэ апп хувилбарт Health Connect алга — шинэ APK суулгана уу')}render()};
   async function widgetPush(){const days={},t=today();[0,1,2].forEach(k=>{const d=addDays(t,k);days[d]=widgetDay(d)});await WG.update({json:JSON.stringify({days,lock:D.settings.lockNote!==false})})}
@@ -144,10 +152,10 @@
     try{await LN.registerActionTypes({types:[{id:MED,actions:[{id:'taken',title:'Уусан ✓'},{id:'snooze',title:SNOOZE_MIN+' мин дараа'}]},{id:UND,actions:[{id:'move',title:'Бүгдийг маргааш руу →'},{id:'open',title:'Харах'}]}]})}catch(e){}
     LN.addListener('localNotificationActionPerformed',onAction);
     App.addListener('backButton',onBack);
-    App.addListener('resume',()=>{try{checkReminders();render()}catch(e){}resync();stepsSync()});
+    App.addListener('resume',()=>{try{checkReminders();render()}catch(e){}resync();stepsSync();sleepSync()});
     // Гадны холбоос (Google Sheet г.м.) системийн хөтөч/апп-аар нээгдэнэ
     window.open=url=>{if(url)location.href=url;return null};
-    ready=true;setTimeout(stepsSync,2500);
+    ready=true;setTimeout(stepsSync,2500);setTimeout(sleepSync,3500);
     try{const p=await LN.checkPermissions();if(p.display==='granted'){if(!D.settings.notify){D.settings.notify=true;saveLocal()}}else if(p.display!=='denied'){if(await requestPermission()){D.settings.notify=true;saveLocal()}}}catch(e){}
     resync();
   }

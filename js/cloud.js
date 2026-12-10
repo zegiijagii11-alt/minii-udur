@@ -58,6 +58,10 @@ function spaces(){
   S.push({name:'steps',
     local:()=>new Map(Object.entries(D.steps||{}).map(([d,n])=>[d,{id:d,n}])),
     apply:(id,o)=>{D.steps=D.steps||{};if(o)D.steps[id]=o.n;else delete D.steps[id]}});
+  // Нойр: {өглөөний огноо: {bed,wake,min,wk}} — утас хэмжиж, бусад төхөөрөмж харна
+  S.push({name:'sleep',
+    local:()=>new Map(Object.entries(D.sleep||{}).map(([d,n])=>[d,{id:d,...n}])),
+    apply:(id,o)=>{D.sleep=D.sleep||{};if(o){const {id:_,...n}=o;D.sleep[id]=n}else delete D.sleep[id]}});
   // keep: энэ төхөөрөмж дээр алга болсон нь «устгасан» гэсэн үг биш (хуучин хувилбартай таб дарж бичсэн байж болно) → үүлнээс сэргээнэ. Салгахад rosterOff тэмдэглэнэ.
   S.push({name:'sheet',keep:true,
     local:()=>{const s={};SHEET_SET.forEach(k=>{if(D.settings[k])s[k]=D.settings[k]});if(D.settings.rosterOff)s.off=1;return new Map(s.off||s.rosterUrl?[['main',{id:'main',s}]]:[])},

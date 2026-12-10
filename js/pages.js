@@ -273,6 +273,7 @@ function vLife(){
     if(pastA.length)out+=`<details><summary>Өмнөх үзлэгүүд (${pastA.length})</summary>${pastA.slice(0,30).map(i=>`<div class="row" style="cursor:pointer" onclick="apptForm('${i.id}')"><span>${(APPT[i.appt]||APPT.other).i}</span><div class="main"><div class="ttl">${esc(i.title)}</div><div class="meta">${dayLabel(i.date)}${i.place?' · '+esc(i.place):''}</div>${i.result?`<div class="meta">📄 ${esc(i.result.slice(0,80))}</div>`:'<div class="meta">+ үр дүн бичих</div>'}</div></div>`).join('')}</details>`;
     out+=`</div>`;}
     if(!UI.sec)out+=stepsCard();
+    if(!UI.sec)out+=sleepCard();
     if(!UI.sec)out+=healthReport();
     if(UI.sec==='meds'){
     out+=`<div class="card"><h2>Эм<span class="sp"></span><button class="lnk" onclick="medForm(null)">+ нэмэх</button></h2>`;
@@ -419,6 +420,24 @@ function stepsCard(){
     <div class="small">${km} км${n>=g?' · 🎉 Өдрийн зорилгоо биелүүллээ':''}</div>
     <div style="height:6px;border-radius:3px;background:var(--line);margin:8px 0;overflow:hidden"><div style="height:100%;width:${Math.min(100,Math.round(100*n/g))}%;background:var(--ok)"></div></div>
     <div style="display:flex;gap:2px;margin-top:6px">${bars}</div>${note?`<div class="small" style="margin-top:6px">${note}</div>`:''}</div>`;
+}
+
+// 😴 Нойр: 22:00–06:30 дэлгэц унтарснаас асах хүртэл = унтсан, шөнө асвал = сэрсэн (Android апп хэмжинэ)
+const sleepHM=m=>Math.floor(m/60)+'ц '+String(m%60).padStart(2,'0')+'м';
+function sleepCard(){
+  const t=today(),S=D.sleep||{},n=S[t],nat=window.NativeApp&&NativeApp.isNative,st=lsGet('mu.sleepSt')||{},has=Object.keys(S).length;
+  if(!has&&!nat)return '';
+  const days=[...Array(7)].map((_,k)=>addDays(t,k-6)),mx=Math.max(510,...days.map(d=>(S[d]||{}).min||0));
+  const bars=days.map(d=>{const v=(S[d]||{}).min||0,h=Math.round(56*v/mx);return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:3px"><small style="font-size:.65rem;color:var(--muted)">${v?Math.round(v/6)/10:''}</small><div style="width:70%;height:56px;display:flex;align-items:flex-end"><div style="width:100%;height:${Math.max(h,2)}px;border-radius:4px;background:${v>=420?'#7d86c4':'color-mix(in srgb,#7d86c4 50%,transparent)'}"></div></div><small style="font-size:.7rem;color:var(--muted)">${['Ня','Да','Мя','Лх','Пү','Ба','Бя'][parseD(d).getDay()]}</small></div>`}).join('');
+  const note=nat&&st.av===false?'Энэ утсанд нойр хэмжих боломжгүй (Android 9+ хэрэгтэй).'
+    :nat&&!st.ok?'Нойр хэмжихийн тулд утасны тохиргоонд зөвшөөрөл өгнө үү: <button class="lnk" onclick="sleepAsk()">Зөвшөөрөл өгөх →</button><br>Нээгдсэн жагсаалтаас «Миний өдөр»-ийг олж асаагаад буцаж ирнэ.'
+    :!has?'Өнөө шөнөөс хэмжиж эхэлнэ — өглөө энд гарна.':'';
+  const wk=n&&n.wk||[];
+  return `<div class="card"><h2>😴 Нойр<span class="sp"></span>${n?`<span class="tag ${n.min>=420?'ok':''}">${sleepHM(n.min)}</span>`:''}</h2>
+    ${n?`<div>Өнгөрсөн шөнө: <b>${esc(n.bed)} → ${esc(n.wake)}</b></div>
+    <div class="small">${wk.length?'Сэрсэн '+wk.length+' удаа: '+wk.map(w=>esc(w.t)+' ('+w.m+' мин)').join(', '):'Нэг ч сэрээгүй 👍'}</div>`:has?'<div class="small">Өнгөрсөн шөнийн мэдээлэл алга.</div>':''}
+    ${has?`<div style="display:flex;gap:2px;margin-top:8px">${bars}</div>`:''}
+    <div class="small" style="margin-top:6px">22:00–06:30 хооронд утасны дэлгэц унтарснаас асах хүртэл унтсан гэж тооцно${note?'<br>'+note:''}</div></div>`;
 }
 
 /* ---------- 🗓 Түүх ба төлөвлөгөө: өнгөрсөнд хийсэн, ирээдүйд хийх — 7 хоног / сар, хураангуй / дэлгэрэнгүй ---------- */

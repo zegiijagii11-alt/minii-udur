@@ -120,6 +120,27 @@ public class WidgetBridgePlugin extends Plugin {
         call.resolve();
     }
 
+    /** Нойр (дэлгэц унтарсан → асах, 22:00–06:30): {available, permitted, hist:"{огноо:{bed,wake,min,wk}}"} */
+    @PluginMethod
+    public void sleep(PluginCall call) {
+        final Context c = getContext();
+        new Thread(() -> {
+            JSObject r = new JSObject();
+            r.put("available", SleepTracker.available());
+            r.put("permitted", SleepTracker.permitted(c));
+            r.put("hist", SleepTracker.update(c));
+            TodayWidget.refreshAll(c); // нойрын хайрцаг
+            call.resolve(r);
+        }).start();
+    }
+
+    /** Нойр хэмжих зөвшөөрөл: «Ашиглалтын мэдээлэлд хандах» тохиргоог нээнэ. Буцаж ирэхэд JS sleep() дахин дуудна. */
+    @PluginMethod
+    public void sleepPermission(PluginCall call) {
+        SleepTracker.openSettings(getContext());
+        call.resolve();
+    }
+
     /** Алхам тоолох зөвшөөрөл (Android 10+ «Биеийн хөдөлгөөн»). Зөвшөөрсний дараа steps() буцаана. */
     @PluginMethod
     public void stepsPermission(PluginCall call) {

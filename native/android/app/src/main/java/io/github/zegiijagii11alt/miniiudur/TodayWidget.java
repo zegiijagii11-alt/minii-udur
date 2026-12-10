@@ -48,7 +48,7 @@ public class TodayWidget extends AppWidgetProvider {
             int pct = d.optInt("pct", -1);
             rv.setTextViewText(R.id.wDay, d.optString("day", "Өнөөдөр"));
             rv.setTextViewText(R.id.wDate, d.optString("date", ""));
-            rv.setTextViewText(R.id.wPct, pct >= 0 ? pct + "%" : "—");
+            rv.setTextViewText(R.id.wPct, pct >= 0 ? pct + "%" : "—"); // өнөөдрийн гүйцэтгэл (том)
             rv.setTextViewText(R.id.wMedV, nz(d.optString("med", "")));
             rv.setTextViewText(R.id.wTaskV, nz(d.optString("task", "")));
             rv.setProgressBar(R.id.wProg, 100, Math.max(pct, 0), false);
@@ -61,6 +61,24 @@ public class TodayWidget extends AppWidgetProvider {
             rv.setProgressBar(R.id.wProg, 100, 0, false);
         }
         rv.setTextViewText(R.id.wStepV, steps);
+        // Эм / ажил байхгүй бол хайрцаг нь нуугдана; өнгөрсөн шөнийн нойр алхмын өмнө
+        rv.setViewVisibility(R.id.wMedBox, d != null && !d.optString("med", "").isEmpty() ? android.view.View.VISIBLE : android.view.View.GONE);
+        rv.setViewVisibility(R.id.wTaskBox, d != null && !d.optString("task", "").isEmpty() ? android.view.View.VISIBLE : android.view.View.GONE);
+        String sl = SleepTracker.lastNight(c);
+        rv.setTextViewText(R.id.wSleepV, sl);
+        rv.setViewVisibility(R.id.wSleepBox, sl.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
+        // Хийх зүйл үлдээгүй үед: англи хэлний өдрийн үг
+        JSONObject w = d == null ? null : d.optJSONObject("word");
+        int G = android.view.View.GONE, V = android.view.View.VISIBLE;
+        rv.setTextViewText(R.id.wEmptyMsg, d != null && d.optInt("pct", -1) >= 0 ? "🎉 Өнөөдрийн бүх зүйл хийгдсэн" : "Өнөөдөр хийх зүйл алга");
+        if (w != null && !w.optString("w").isEmpty()) {
+            rv.setTextViewText(R.id.wWord, "🇬🇧 " + w.optString("w") + "  [" + w.optString("p") + "]");
+            rv.setTextViewText(R.id.wWordM, w.optString("m"));
+            rv.setTextViewText(R.id.wWordEx, "“" + w.optString("ex") + "”\n" + w.optString("tr"));
+            rv.setViewVisibility(R.id.wWord, V); rv.setViewVisibility(R.id.wWordM, V); rv.setViewVisibility(R.id.wWordEx, V);
+        } else {
+            rv.setViewVisibility(R.id.wWord, G); rv.setViewVisibility(R.id.wWordM, G); rv.setViewVisibility(R.id.wWordEx, G);
+        }
         String wx = Weather.shortLine(c), tip = Weather.tip(c);   // Улаанбаатарын цаг агаар
         rv.setTextViewText(R.id.wWx, wx);
         rv.setTextViewText(R.id.wWxTip, tip);
