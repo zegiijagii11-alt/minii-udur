@@ -51,7 +51,7 @@
       stepsApply(r);
     }catch(e){}
   }
-  // ---- Нойр: 22:00–06:30 дэлгэц унтарснаас асах хүртэл (Android «Ашиглалтын мэдээлэл»). Төлөв энэ утсанд: mu.sleepSt ----
+  // ---- Нойр: 22:00–09:30 дэлгэц унтарснаас асах хүртэл (Android «Ашиглалтын мэдээлэл»). Төлөв энэ утсанд: mu.sleepSt ----
   async function sleepSync(){
     try{const r=await WG.sleep();if(!r)return;lsSet('mu.sleepSt',{av:!!r.available,ok:!!r.permitted});
       const h=JSON.parse(r.hist||'{}');let ch=false;D.sleep=D.sleep||{};

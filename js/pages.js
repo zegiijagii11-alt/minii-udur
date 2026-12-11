@@ -422,7 +422,7 @@ function stepsCard(){
     <div style="display:flex;gap:2px;margin-top:6px">${bars}</div>${note?`<div class="small" style="margin-top:6px">${note}</div>`:''}</div>`;
 }
 
-// 😴 Нойр: 22:00–06:30 дэлгэц унтарснаас асах хүртэл = унтсан, шөнө асвал = сэрсэн (Android апп хэмжинэ)
+// 😴 Нойр: 22:00–09:30 дэлгэц унтарснаас асах хүртэл = унтсан, шөнө асвал = сэрсэн (Android апп хэмжинэ)
 const sleepHM=m=>Math.floor(m/60)+'ц '+String(m%60).padStart(2,'0')+'м';
 function sleepCard(){
   const t=today(),S=D.sleep||{},n=S[t],nat=window.NativeApp&&NativeApp.isNative,st=lsGet('mu.sleepSt')||{},has=Object.keys(S).length;
@@ -437,7 +437,7 @@ function sleepCard(){
     ${n?`<div>Өнгөрсөн шөнө: <b>${esc(n.bed)} → ${esc(n.wake)}</b></div>
     <div class="small">${wk.length?'Сэрсэн '+wk.length+' удаа: '+wk.map(w=>esc(w.t)+' ('+w.m+' мин)').join(', '):'Нэг ч сэрээгүй 👍'}</div>`:has?'<div class="small">Өнгөрсөн шөнийн мэдээлэл алга.</div>':''}
     ${has?`<div style="display:flex;gap:2px;margin-top:8px">${bars}</div>`:''}
-    <div class="small" style="margin-top:6px">22:00–06:30 хооронд утасны дэлгэц унтарснаас асах хүртэл унтсан гэж тооцно${note?'<br>'+note:''}</div></div>`;
+    <div class="small" style="margin-top:6px">22:00–09:30 хооронд утасны дэлгэц унтарснаас асах хүртэл унтсан гэж тооцно${note?'<br>'+note:''}</div></div>`;
 }
 
 /* ---------- 🗓 Түүх ба төлөвлөгөө: өнгөрсөнд хийсэн, ирээдүйд хийх — 7 хоног / сар, хураангуй / дэлгэрэнгүй ---------- */
@@ -474,6 +474,7 @@ function vHist(){
   let out=`<div class="card" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
     ${seg('7 хоног',mode==='week',"UI.histMode='week';render()")}${seg('Сар',mode==='month',"UI.histMode='month';render()")}<span class="sp"></span>
     ${seg('Хураангуй',!det,"UI.histDet=false;render()")}${seg('Дэлгэрэнгүй',det,"UI.histDet=true;render()")}</div>`;
+  out+=`<button class="btn" style="width:100%;margin-bottom:10px" onclick="actSheet()">📜 Юу хийсэн түүх — анхнаас хойш</button>`;
   if(mode==='week'){
     const ws=UI.histWeek||weekStart(t),days=[...Array(7)].map((_,k)=>addDays(ws,k));
     const H=days.map(histDay),dn=H.reduce((a,h)=>a+h.done.length,0),pl=H.filter(h=>!h.past).reduce((a,h)=>a+h.todo.length,0),ms=H.filter(h=>h.past).reduce((a,h)=>a+h.todo.length,0);
@@ -541,7 +542,7 @@ function vMore(){
     +sec('Ажил',(rosterOn()?T('link','Ээлжийн хуваарь','Сарын ээлж','openRoster()')+T('scan','RT exam CT','Хүснэгт харах','openRt()'):'')
       +T('scan','Тайлан','Өрөө тус бүрийн тоо',"UI.repDay=null;setView('report')",reportMissing()||'')+T('clock','Илүү цаг','Сарын нийт цаг',"UI.otMonth=null;setView('ot')"))
     +sec('Ахуй',T('habits','Зуршил','Өдөр бүрийн дадал',"goLife('habits')",hab)+T('cart','Худалдан авах','Дэлгүүрийн жагсаалт',"UI.life='home';UI.sec='shop';UI.back='more';UI.subTitle='Худалдан авах';setView('life')",shop)
-      +T('broom','Гэрийн ажил','Цэвэрлэгээ г.м.',"UI.life='home';UI.sec='chores';UI.back='more';UI.subTitle='Гэрийн ажил';setView('life')",ch)+T('today','Долоо хоногийн дүн','Ням гараг бүр','weekSheet()'))
+      +T('broom','Гэрийн ажил','Цэвэрлэгээ г.м.',"UI.life='home';UI.sec='chores';UI.back='more';UI.subTitle='Гэрийн ажил';setView('life')",ch)+T('today','Долоо хоногийн дүн','Ням гараг бүр','weekSheet()')+T('today','Юу хийсэн түүх','Анхнаас хойш бүгд','actSheet()'))
     +sec('Апп',T('search','Хайх','Бүх зүйлээс хайх','openSearch()')+T('settings','Тохиргоо','Ерөнхий · Сануулга · Ажлын хүснэгт','openSettings()')
       +T('backup','Нөөц хуулбар','Файлаар хадгалах','exportBackup()')+T('today','Танилцуулга','Аппыг хэрхэн ашиглах','showIntro(true)'))
     +(fbUser?`<div style="text-align:center;margin:14px 0"><button class="lnk" onclick="logout()">Гарах (${esc(fbUser.email||'')})</button></div>`:'');

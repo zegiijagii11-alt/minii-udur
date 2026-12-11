@@ -120,7 +120,7 @@ public class WidgetBridgePlugin extends Plugin {
         call.resolve();
     }
 
-    /** Нойр (дэлгэц унтарсан → асах, 22:00–06:30): {available, permitted, hist:"{огноо:{bed,wake,min,wk}}"} */
+    /** Нойр (дэлгэц унтарсан → асах, 22:00–09:30): {available, permitted, hist:"{огноо:{bed,wake,min,wk}}"} */
     @PluginMethod
     public void sleep(PluginCall call) {
         final Context c = getContext();

@@ -148,8 +148,10 @@ const WORDS=[
 ['hope','хоуп','найдах, итгэл','I hope you feel better.','Таныг илүү сайн болно гэж найдаж байна.'],
 ['enjoy','инжой','таашаах','Enjoy your weekend!','Амралтаа сайхан өнгөрүүлээрэй!'],
 ];
+// 2 цаг тутам шинэ үг: өдрийн дугаар×12 + (цаг/2). Өөр өдөр бол тэр өдрийн эхний үг.
 function wordToday(d){
-  const t=d||today(),n=Math.floor(Date.parse(t+'T00:00:00Z')/86400000);
+  const t=d||today(),day=Math.floor(Date.parse(t+'T00:00:00Z')/86400000);
+  const n=day*12+(t===today()?Math.floor(new Date().getHours()/2):0);
   const w=WORDS[((n%WORDS.length)+WORDS.length)%WORDS.length];
   return {w:w[0],p:w[1],m:w[2],ex:w[3],tr:w[4]};
 }
@@ -158,7 +160,7 @@ function wordCard(){
   if(D.settings.wordOff)return '';
   const w=wordToday(),tts=typeof speechSynthesis!=='undefined';
   return `<div class="card">
-    <h2>🇬🇧 Өдрийн үг<span class="sp"></span>${tts?`<button class="lnk" onclick="wordSay()" aria-label="Сонсох">🔊 Сонсох</button>`:''}</h2>
+    <h2>🇬🇧 Өдрийн үг <span class="small" style="font-weight:400">· 2 цаг тутам шинэ</span><span class="sp"></span>${tts?`<button class="lnk" onclick="wordSay()" aria-label="Сонсох">🔊 Сонсох</button>`:''}</h2>
     <div style="font-size:1.45rem;font-weight:700">${esc(w.w)} <span class="small" style="font-weight:400">[${esc(w.p)}]</span></div>
     <div style="margin:2px 0 8px">${esc(w.m)}</div>
     <div style="font-style:italic">“${esc(w.ex)}”</div>
